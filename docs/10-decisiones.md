@@ -15,12 +15,17 @@
 | T-09 | El 30 % se evalúa solo sobre DCI del listado oficial. | Así lo plantea la Ley 32033; evita alertas falsas (p. ej. insulina). |
 | T-10 | Prohibidos, listado de genéricos, IGV, controlados y códigos OPPF son datos del catálogo maestro. | Las normas cambian; el código no debería. |
 
+## Tomadas por el dueño del producto
+
+| ID | Decisión | Por qué |
+|---|---|---|
+| D-00 | Stack de doc 02 §2 con versiones al día: TypeScript, Node 26 y React 19 (26-12-2026). | El paquete proponía Node 22, cuyo soporte termina el 30-04-2027; el de Node 26 termina el 30-04-2029. |
+| D-01 | Punto de venta en línea con tolerancia a cortes de minutos: cola de reintento y aviso (26-12-2026). | Es lo más simple para empezar. En un corte de horas no se puede cobrar en el sistema hasta recuperar la conexión. |
+
 ## Abiertas (bloquean la parte que dependa de ellas)
 
 | ID | Pregunta | Opciones y consecuencias | Bloquea |
 |---|---|---|---|
-| **D-00** | ¿Se confirma el stack propuesto (doc 02 §2)? | Si el equipo domina otro (p. ej. Laravel o .NET), se cambia la capa de aplicación; **el esquema y sus garantías se mantienen**. | Tarea 0 |
-| **D-01** | ¿El punto de venta funciona sin internet? | **a)** En línea con tolerancia a cortes de minutos (cola de reintento, aviso): simple, recomendado para empezar. **b)** Fuera de línea completo (PWA, base local, sincronización, conflictos de stock y correlativos): multiplica el costo y obliga a series de contingencia. | Front del POS, arquitectura |
 | **D-02** | Formato vigente del archivo del Observatorio. | Obtenerlo de DIGEMID y verificarlo con un archivo aceptado. No deducirlo. | RN-CUM-04 |
 | **D-03** | Proveedor PSE/OSE para comprobantes. | Comparar precio por comprobante, API, resumen diario, soporte. | Emisión real |
 | **D-04** | XML real de factura de cada droguería principal. | Conseguir 2–3 por droguería; ajustar el parser. | Importación XML |

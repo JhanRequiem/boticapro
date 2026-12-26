@@ -1,0 +1,12 @@
+# Material de referencia: se conserva tal como llegó.
+.claude/
+db/
+docs/
+prototipo/
+prototipo-sitio/
+tareas/
+tests/
+*.md
+pnpm-lock.yaml
+dist/
+dist-types/
