@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoticaPro · Sistema para boticas en regla — prototipo del sitio</title>
+<meta name="description" content="Punto de venta, inventario por lote y cumplimiento DIGEMID en un solo sistema para boticas y farmacias del Perú.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b3a72;--navy-900:#071f3d;--navy-800:#0a2b52;--teal:#10a2a2;--teal-600:#0d8a8a;--teal-50:#e6f7f7;
+  --ink:#16202e;--muted:#5a6879;--line:#e2e8f0;--bg:#f4f7fb;--card:#fff;--ok:#128a5a;--warn:#b7791f;--bad:#c0392b;
+  --r:14px;--shadow:0 1px 2px rgba(7,31,61,.06),0 10px 30px rgba(7,31,61,.08);
+  --font:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;font-family:var(--font);color:var(--ink);background:#fff;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:var(--navy);text-decoration:none}
+h1,h2,h3{line-height:1.15;letter-spacing:-.02em;margin:0 0 .5em}
+h1{font-size:clamp(2rem,4.4vw,3.35rem);font-weight:800}
+h2{font-size:clamp(1.55rem,3vw,2.3rem);font-weight:800}
+h3{font-size:1.12rem;font-weight:800}
+p{margin:0 0 1em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.muted{color:var(--muted)}.small{font-size:.88rem}.center{text-align:center}
+.eyebrow{display:inline-block;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--teal-600);margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:12px;font-weight:700;font-size:.98rem;border:1.5px solid transparent;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.p{background:var(--teal);color:#fff;box-shadow:0 8px 20px rgba(16,162,162,.28)}
+.btn.p:hover{background:var(--teal-600)}
+.btn.o{background:#fff;color:var(--navy);border-color:var(--line)}
+.btn.w{background:#fff;color:var(--navy)}
+.btn.g{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+.proto{background:#fff7e6;color:#7a4b00;font-size:.82rem;text-align:center;padding:7px 12px;font-weight:600}
+.topbar{background:var(--navy-900);color:#cfe0f2;font-size:.88rem;text-align:center;padding:9px 12px}
+.topbar a{color:#fff;font-weight:700;text-decoration:underline}
+header.nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.nav .wrap{display:flex;align-items:center;gap:26px;height:70px}
+header.nav .logo img{height:34px}
+header.nav nav{display:flex;gap:4px;flex:1}
+header.nav nav a{padding:8px 12px;border-radius:9px;font-weight:600;color:var(--ink);font-size:.95rem}
+header.nav nav a:hover,header.nav nav a.on{background:var(--bg);color:var(--navy)}
+header.nav .acc{display:flex;gap:10px;align-items:center}
+header.nav .acc a.ing{font-weight:700;color:var(--navy);padding:8px 10px}
+.hamb{display:none;background:none;border:0;font-size:1.6rem;cursor:pointer}
+@media (max-width:980px){header.nav nav{display:none;position:absolute;top:70px;left:0;right:0;background:#fff;flex-direction:column;padding:12px;border-bottom:1px solid var(--line)}header.nav nav.abierto{display:flex}.hamb{display:block}header.nav .acc .ing{display:none}}
+
+section{padding:84px 0}
+.alt{background:var(--bg)}
+.dark{background:radial-gradient(1200px 500px at 85% -10%,rgba(16,162,162,.35),transparent 60%),var(--navy-900);color:#dce8f5}
+.dark h1,.dark h2,.dark h3{color:#fff}
+.dark .muted{color:#a9bfd8}
+
+/* hero */
+.hero{padding:70px 0 40px}
+.hero .grid{display:grid;grid-template-columns:1.02fr 1fr;gap:48px;align-items:center}
+.hero ul{list-style:none;padding:0;margin:20px 0 28px;display:grid;gap:9px}
+.hero li{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.tick{flex:0 0 22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;margin-top:2px}
+.dark .tick{background:var(--teal)}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.shot{border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08);background:#fff}
+.shot .bar{height:28px;background:#eef2f7;display:flex;align-items:center;gap:6px;padding:0 12px}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:#cbd5e1;display:block}
+.rating{display:flex;gap:12px;align-items:center;margin-top:26px;font-size:.9rem}
+.avs{display:flex}.avs span{width:32px;height:32px;border-radius:50%;border:2px solid var(--navy-900);margin-left:-8px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;color:#fff}
+.avs span:first-child{margin-left:0}
+@media (max-width:900px){.hero .grid{grid-template-columns:1fr}}
+
+.logos{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:22px}
+.logos div{border:1px dashed #c9d4e2;border-radius:12px;height:62px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#8a9bb0;font-size:.85rem;text-align:center;padding:6px}
+@media (max-width:800px){.logos{grid-template-columns:repeat(3,1fr)}}
+
+/* video */
+.video{position:relative;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;background:#000}
+.video img{opacity:.82;transition:opacity .2s}
+.video:hover img{opacity:.7}
+.video .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.video .play b{width:84px;height:84px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 12px rgba(16,162,162,.3)}
+.video .play b::after{content:'';border-left:24px solid #fff;border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+.vgrid{display:grid;grid-template-columns:2fr 1fr;gap:22px;margin-top:34px}
+.vmini{display:grid;gap:14px}
+.vmini .video{display:grid;grid-template-columns:120px 1fr;align-items:center;background:#fff;color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+.vmini .video img{opacity:1;height:78px;object-fit:cover}
+.vmini .video div{padding:10px 14px;font-weight:700;font-size:.92rem}
+.vmini .video span{display:block;color:var(--muted);font-weight:500;font-size:.8rem}
+@media (max-width:900px){.vgrid{grid-template-columns:1fr}}
+
+/* problema */
+.prob{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:30px}
+.prob .card{border-top:4px solid var(--bad)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:0 1px 2px rgba(7,31,61,.04)}
+@media (max-width:900px){.prob{grid-template-columns:1fr}}
+
+/* módulos */
+.mod{display:grid;grid-template-columns:1fr 1.15fr;gap:54px;align-items:center;padding:46px 0;border-bottom:1px solid var(--line)}
+.mod:last-child{border-bottom:0}
+.mod.inv{grid-template-columns:1.15fr 1fr}
+.mod.inv .txt{order:2}
+.mod ul{padding:0;list-style:none;display:grid;gap:9px;margin:16px 0 22px}
+.mod li{display:flex;gap:10px}
+.mod .shot{box-shadow:var(--shadow)}
+.mod .links{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.mod .links a.l{font-weight:700;color:var(--teal-600)}
+@media (max-width:900px){.mod,.mod.inv{grid-template-columns:1fr}.mod.inv .txt{order:0}}
+
+/* beneficios */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px}
+.stat b{display:block;font-size:2.4rem;color:#fff;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.badges{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.badges span{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 14px;font-size:.85rem;font-weight:600}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* testimonios */
+.testis{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:30px}
+.testi q{display:block;font-size:1.02rem;margin-bottom:16px;quotes:"“" "”"}
+.testi .who{display:flex;gap:12px;align-items:center}
+.testi .who span{width:42px;height:42px;border-radius:50%;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+.nota{font-size:.8rem;background:#fff7e6;color:#7a4b00;border-radius:10px;padding:8px 12px;display:inline-block;margin-top:14px}
+@media (max-width:900px){.testis{grid-template-columns:1fr}}
+
+/* precios */
+.planes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px;align-items:stretch}
+.plan{display:flex;flex-direction:column;position:relative}
+.plan.dest{border:2px solid var(--teal);box-shadow:0 20px 50px rgba(16,162,162,.18)}
+.plan .tag{position:absolute;top:-13px;left:24px;background:var(--teal);color:#fff;font-size:.75rem;font-weight:800;padding:4px 12px;border-radius:999px}
+.plan .precio{font-size:2.6rem;font-weight:800;letter-spacing:-.03em;color:var(--navy)}
+.plan .precio small{font-size:.95rem;color:var(--muted);font-weight:600}
+.plan ul{list-style:none;padding:0;margin:16px 0 24px;display:grid;gap:8px;flex:1}
+.plan li{display:flex;gap:9px;font-size:.95rem}
+@media (max-width:900px){.planes{grid-template-columns:1fr}}
+table.comp{width:100%;border-collapse:collapse;margin-top:26px;background:#fff;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+table.comp th,table.comp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:center;font-size:.93rem}
+table.comp th:first-child,table.comp td:first-child{text-align:left}
+table.comp thead th{background:var(--navy-900);color:#fff}
+.si{color:var(--ok);font-weight:800}.no{color:#b5c0cc}
+
+/* faq */
+.faq details{border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:12px;background:#fff}
+.faq summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:'+';font-size:1.3rem;color:var(--teal)}
+.faq details[open] summary::after{content:'–'}
+.faq details p{margin:12px 0 0;color:var(--muted)}
+
+/* cta final */
+.ctafin{border-radius:24px;padding:56px;display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center}
+@media (max-width:900px){.ctafin{grid-template-columns:1fr;padding:34px}}
+.garant{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:28px}
+.garant div{display:flex;gap:10px;align-items:center;font-weight:700;font-size:.9rem}
+.garant i{width:36px;height:36px;border-radius:10px;background:var(--teal-50);color:var(--teal-600);display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:0 0 36px}
+@media (max-width:900px){.garant{grid-template-columns:1fr 1fr}}
+
+/* blog */
+.posts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.post{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;transition:box-shadow .2s}
+.post:hover{box-shadow:var(--shadow)}
+.post .cov{height:150px;display:flex;align-items:flex-end;padding:16px;color:#fff;font-weight:800;font-size:1.05rem}
+.post .bd{padding:18px 20px;flex:1;display:flex;flex-direction:column}
+.post .cat{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--teal-600)}
+.post h3{margin:6px 0 8px;color:var(--ink)}
+.post .meta{margin-top:auto;font-size:.82rem;color:var(--muted)}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.filtros button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-family:inherit;font-weight:600;cursor:pointer}
+.filtros button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (max-width:900px){.posts{grid-template-columns:1fr}}
+article.art{max-width:760px;margin:0 auto}
+article.art .lead{font-size:1.15rem;color:var(--muted)}
+article.art h2{font-size:1.45rem;margin-top:1.6em}
+article.art .ctabox{background:var(--teal-50);border-radius:16px;padding:24px;margin:34px 0}
+
+/* formularios */
+.formgrid{display:grid;grid-template-columns:1fr 1.05fr;gap:50px;align-items:start}
+@media (max-width:900px){.formgrid{grid-template-columns:1fr}}
+form.f{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow)}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-weight:700;font-size:.88rem;margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:.98rem;background:#fff}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 4px rgba(16,162,162,.12)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:.86rem;margin:6px 0 16px}
+.chk input{margin-top:4px}
+.err{color:var(--bad);font-size:.85rem;margin-top:4px}
+.ok{background:#e7f6ef;color:var(--ok);border-radius:12px;padding:16px;font-weight:600}
+.hp{position:absolute;left:-9999px}
+
+/* footer */
+footer{background:var(--navy-900);color:#a9bfd8;padding:64px 0 28px;font-size:.92rem}
+footer .cols{display:grid;grid-template-columns:1.4fr repeat(4,1fr) 1.5fr;gap:28px}
+footer h4{color:#fff;font-size:.9rem;margin:0 0 12px}
+footer a{color:#a9bfd8;display:block;padding:3px 0}
+footer a:hover{color:#fff}
+footer .legal{border-top:1px solid rgba(255,255,255,.1);margin-top:40px;padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:.82rem}
+footer .lr{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 12px;color:#fff;margin-top:12px}
+@media (max-width:980px){footer .cols{grid-template-columns:1fr 1fr}}
+
+.wsp{position:fixed;right:22px;bottom:22px;z-index:50;width:60px;height:60px;border-radius:50%;background:#25d366;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;border:0}
+.wsp svg{width:32px;height:32px;fill:#fff}
+
+/* modal video */
+.modal{position:fixed;inset:0;background:rgba(7,31,61,.82);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal .box{background:#000;border-radius:18px;overflow:hidden;width:min(980px,100%);position:relative}
+.modal .cerrar{position:absolute;top:10px;right:12px;z-index:3;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:1.2rem;cursor:pointer}
+.escena{position:relative}
+.escena img{width:100%;aspect-ratio:1360/820;object-fit:cover}
+.escena .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 22px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff}
+.escena .cap b{display:block;font-size:1.1rem}
+.prog{height:4px;background:#1f2937}.prog i{display:block;height:100%;background:var(--teal);width:0}
+.guion{background:#0b1626;color:#cbd5e1;padding:14px 22px;font-size:.84rem;display:flex;gap:8px;flex-wrap:wrap}
+.guion button{background:transparent;border:1px solid #334155;color:#cbd5e1;border-radius:999px;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:.78rem}
+.guion button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* crm demo */
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(160px,1fr));gap:12px;overflow-x:auto;margin-top:20px}
+.col{background:var(--bg);border-radius:12px;padding:10px;min-height:220px}
+.col h4{margin:4px 4px 10px;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.lead{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.84rem}
+.lead b{display:block}
+.pill{display:inline-block;font-size:.7rem;border-radius:999px;padding:2px 8px;background:var(--teal-50);color:var(--teal-600);font-weight:700;margin:4px 4px 0 0}
+.page{display:none}.page.on{display:block}
+.crumb{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="proto">Prototipo del sitio público de BoticaPro. Textos, cifras y testimonios marcados como ejemplo deben reemplazarse por los reales antes de publicar.</div>
+<div class="topbar">Pruebe BoticaPro 14 días, sin tarjeta. <a href="#/registro">Crear mi cuenta</a></div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#/" aria-label="BoticaPro, inicio"><img src="img/logo.png" alt="BoticaPro"></a>
+    <nav id="menu">
+      <a href="#/funcionalidades" data-r="funcionalidades">Funcionalidades</a>
+      <a href="#/cumplimiento" data-r="cumplimiento">Cumplimiento DIGEMID</a>
+      <a href="#/cadenas" data-r="cadenas">Para cadenas</a>
+      <a href="#/precios" data-r="precios">Precios</a>
+      <a href="#/blog" data-r="blog">Blog</a>
+    </nav>
+    <div class="acc">
+      <a class="ing" href="../prototipo/index.html">Ingresar</a>
+      <a class="btn p" href="#/registro">Prueba gratis</a>
+      <button class="hamb" id="hamb" aria-label="Abrir menú">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div><img src="img/logo-blanco.png" alt="BoticaPro" style="height:34px;margin-bottom:14px"><p class="small">Punto de venta, inventario por lote y cumplimiento sanitario para boticas y farmacias del Perú.</p>
+        <a class="lr" href="#/legal/libro-de-reclamaciones">📕 Libro de Reclamaciones</a></div>
+      <div><h4>Producto</h4><a href="#/funcionalidades">Funcionalidades</a><a href="#/precios">Precios</a><a href="#/cadenas">Para cadenas</a><a href="#/demo">Agendar demo</a><a href="../prototipo/index.html">Ingresar</a></div>
+      <div><h4>Cumplimiento</h4><a href="#/cumplimiento">Controlados</a><a href="#/cumplimiento">30 % de genéricos</a><a href="#/cumplimiento">Observatorio</a><a href="#/cumplimiento">Temperatura</a><a href="#/cumplimiento">Expediente</a></div>
+      <div><h4>Recursos</h4><a href="#/blog">Blog</a><a href="#/recursos/checklist-inspeccion">Checklist de inspección</a><a href="#/crm">CRM (demo interna)</a></div>
+      <div><h4>Empresa</h4><a href="#/nosotros">Nosotros</a><a href="#/contacto">Contacto</a><a href="#/legal/privacidad">Privacidad</a><a href="#/legal/terminos">Términos</a></div>
+      <div><h4>Últimos artículos</h4><div id="pieBlog"></div></div>
+    </div>
+    <div class="legal"><span>© 2026 Grupo de Soluciones Creativas · BoticaPro</span><span>Datos personales tratados conforme a la Ley 29733</span></div>
+  </div>
+</footer>
+
+<button class="wsp" id="wsp" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 1.9 6.8L3 29l6.8-2.1c1.9 1 4 1.6 6.2 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-2 0-3.9-.6-5.5-1.6l-.4-.2-4 1.2 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.2 5 16 5s10.6 4.8 10.6 10.6S21.8 26.1 16 26.1zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.7c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.3z"/></svg></button>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><button class="cerrar" id="mCerrar" aria-label="Cerrar">✕</button><div id="mCuerpo"></div></div></div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s,c){ return (c||document).querySelector(s); };
+var $$ = function(s,c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+var T = '<span class="tick">✓</span>';
+
+/* ================= ORIGEN DEL VISITANTE (para el CRM) =================
+   Se guarda la primera página de entrada y los UTM con los que llegó. */
+var ORIGEN_KEY = 'bp.sitio.origen';
+function leeUtm(){
+  var q = (location.hash.split('?')[1] || location.search.slice(1) || '');
+  var o = {}; q.split('&').forEach(function(kv){ var p = kv.split('='); if(p[0]) o[decodeURIComponent(p[0])] = decodeURIComponent(p[1]||''); });
+  return o;
+}
+function capturaOrigen(){
+  var u = leeUtm(); var prev = null;
+  try { prev = JSON.parse(sessionStorage.getItem(ORIGEN_KEY) || 'null'); } catch(e){}
+  if(!prev || u.utm_source){
+    var o = {utm_source:u.utm_source||'directo', utm_medium:u.utm_medium||'', utm_campaign:u.utm_campaign||'',
+             entrada:(location.hash.split('?')[0] || '#/'), referente:document.referrer || ''};
+    try { sessionStorage.setItem(ORIGEN_KEY, JSON.stringify(o)); } catch(e){}
+  }
+}
+capturaOrigen();
+function origen(){ try { return JSON.parse(sessionStorage.getItem(ORIGEN_KEY) || '{}'); } catch(e){ return {}; } }
+
+/* ================= CRM DE DEMOSTRACIÓN =================
+   En producción los formularios publican a POST /publico/leads de la consola. */
+var LEADS_KEY = 'bp.sitio.leads';
+function leads(){ try { return JSON.parse(localStorage.getItem(LEADS_KEY) || '[]'); } catch(e){ return []; } }
+function guardaLead(l){
+  var o = origen(); var arr = leads();
+  l.id = 'L-' + (1000 + arr.length + 1); l.creado = new Date().toLocaleString('es-PE');
+  l.utm_source = o.utm_source; l.utm_medium = o.utm_medium; l.utm_campaign = o.utm_campaign;
+  l.entrada = o.entrada; l.pagina = location.hash.split('?')[0];
+  arr.unshift(l);
+  try { localStorage.setItem(LEADS_KEY, JSON.stringify(arr)); } catch(e){}
+  medir('lead_' + l.formulario);
+  return l;
+}
+var eventos = [];
+function medir(ev){ eventos.push({ev:ev, t:Date.now(), p:location.hash}); }
+
+/* ================= RUC ================= */
+function rucValido(r){
+  if(!/^(10|15|17|20)\d{9}$/.test(r)) return false;
+  var w = [5,4,3,2,7,6,5,4,3,2], s = 0;
+  for(var i=0;i<10;i++) s += (+r[i]) * w[i];
+  var d = 11 - (s % 11); if(d === 10) d = 0; if(d === 11) d = 1;
+  return d === +r[10];
+}
+
+/* ================= CONTENIDO ================= */
+var MODULOS = [
+ {id:'venta', img:'app-pos.jpg', eye:'Venta y caja', t:'Cobre rápido. El sistema elige el lote por usted.',
+  li:['Lector de código de barras y atajos de teclado: la venta avanza sin tocar el mouse.','Caja, blíster o unidad suelta: descuenta las unidades correctas.','Sale primero el lote que vence primero, aunque la venta se reparta entre dos lotes.','Efectivo, Yape, Plin, tarjeta o mixto; arqueo a ciegas al cerrar el turno.']},
+ {id:'inventario', img:'app-inventario.jpg', eye:'Inventario por lote', t:'Sepa qué vence antes de que sea merma.',
+  li:['Stock por lote con su vencimiento y su costo.','Aviso a 30, 60 o 90 días y canje con acta por droguería.','Conteo cíclico por lote sin cerrar la botica.','Kardex valorizado por sede.']},
+ {id:'controlados', img:'app-controlados.jpg', eye:'Controlados', t:'El libro de control, al día y sin cuaderno.',
+  li:['Receta especial validada: vigencia de tres días y datos obligatorios.','Cada dispensación queda anotada al cobrar, con su correlativo.','Balance trimestral generado desde el sistema.','Solo el químico farmacéutico dispensa; los datos del paciente, reservados.']},
+ {id:'cumplimiento', img:'app-genericos.jpg', eye:'Cumplimiento', t:'Lo que pide la inspección, medido cada día.',
+  li:['Semáforo del 30 % de genéricos por principio activo del listado oficial.','Productos prohibidos bloqueados para la venta.','Bitácora de temperatura con acción correctiva obligatoria.','Reporte mensual al Observatorio y expediente listo para imprimir.']},
+ {id:'compras', img:'app-compras.jpg', eye:'Compras y droguerías', t:'La factura de la droguería entra sola.',
+  li:['Importe el XML de la factura: lotes, vencimientos y costos sin volver a digitar.','Lo que no se reconoce queda en revisión: nada se carga a ciegas.','Sugerencia de compra con reposición y encargos de clientes.','Cuentas por pagar y letras por vencer.']},
+ {id:'panel', img:'app-panel.jpg', eye:'Panel del dueño', t:'Lo que pasa en su botica cuando usted no está.',
+  li:['Venta y margen por sede y por producto.','Diferencias de caja acumuladas por persona.','Anulaciones concentradas y ajustes negativos de inventario.','Todas sus sedes en una sola pantalla.']}
+];
+
+var VIDEO = [
+ {img:'app-inicio.jpg', t:'0:00 · La mañana', d:'La Directora Técnica abre el turno y ve lo urgente: un lote vencido, el 30 % de genéricos y la temperatura de hoy.'},
+ {img:'app-pos.jpg', t:'0:20 · Una venta', d:'Dos cajas de Panadol: el sistema reparte entre el lote que vence primero y el siguiente. Cobro con Yape.'},
+ {img:'app-controlados.jpg', t:'0:50 · Un controlado', d:'Receta especial validada y anotada en el libro al cobrar, con su correlativo.'},
+ {img:'app-compras.jpg', t:'1:10 · Llega la droguería', d:'Se importa el XML de la factura; lo que no tiene vencimiento queda en revisión.'},
+ {img:'app-genericos.jpg', t:'1:30 · Cumplimiento', d:'Semáforo de genéricos: Omeprazol al 21 %, faltan 90 unidades. La solución es comprar genérico.'},
+ {img:'app-expediente.jpg', t:'1:45 · Llega el inspector', d:'Un clic: expediente con libro, temperatura, genéricos, prohibidos y Observatorio.'}
+];
+var VIDEOS_CORTOS = [
+ {img:'app-pos.jpg', t:'Vender con FEFO', d:'45 s'},
+ {img:'app-temperatura.jpg', t:'Temperatura sin huecos', d:'40 s'},
+ {img:'app-panel.jpg', t:'El panel del dueño', d:'50 s'}
+];
+
+var POSTS = [
+ {slug:'como-prepararse-para-una-inspeccion-digemid', cat:'Cumplimiento DIGEMID', color:'#0b3a72', t:'Cómo prepararse para una inspección sin aviso',
+  r:'La inspección no evalúa el documento del día: evalúa si los procesos se cumplieron durante el año.', f:'28 nov 2026', min:6,
+  body:[
+   ['p','Las inspecciones a farmacias y boticas llegan sin aviso. Lo que se revisa suele repetirse: el libro de control de estupefacientes y psicotrópicos, la bitácora de temperatura y humedad, los productos vencidos en el estante, la oferta de genéricos y los productos que no deberían venderse en el establecimiento.'],
+   ['h2','Lo que más se observa'],
+   ['p','Un libro de controlados que no cuadra con lo que hay en el estante, días sin registro de temperatura o salidas de rango sin una acción correctiva anotada, y lotes vencidos mezclados con la mercadería vigente. Ninguna de estas cosas se arregla el día de la visita.'],
+   ['h2','Un hábito por proceso'],
+   ['p','Cada turno: apertura y cierre con arqueo. Cada día: temperatura por ambiente. Cada semana: lotes por vencer, conteo cíclico y semáforo de genéricos. Cada mes: reporte de precios. Cada trimestre: balance de controlados.'],
+   ['p','Un sistema no hace cumplir estos procesos por sí solo. Lo que hace es dejar registro de cuándo se cumplieron y avisar cuando no.']]},
+ {slug:'stock-minimo-30-por-ciento-genericos', cat:'Cumplimiento DIGEMID', color:'#0d8a8a', t:'El 30 % de genéricos: cómo se calcula por principio activo',
+  r:'La corrección es comprar genérico, no bajar el stock de marca.', f:'20 nov 2026', min:5,
+  body:[
+   ['p','La Ley 32033 obliga a las oficinas farmacéuticas a mantener disponible al menos el 30 % de su oferta de medicamentos de marca en la alternativa genérica en DCI, para los principios activos del listado oficial de medicamentos esenciales.'],
+   ['h2','Un ejemplo con números'],
+   ['p','Si tiene 560 unidades de una marca de omeprazol 20 mg y 150 del genérico, la cobertura es 150 / 710 = 21 %. Para llegar al 30 % necesita 90 unidades más de genérico.'],
+   ['h2','Lo que no hay que hacer'],
+   ['p','Bajar el stock de marca cumple el porcentaje y destruye la venta. Lo que corresponde es comprar genérico antes de que lo pida un inspector.'],
+   ['p','Antes de calcular, confirme el texto vigente de la norma y su listado: es lo que define qué principios activos entran al cálculo.']]},
+ {slug:'productos-prohibidos-en-boticas-rm-734-2025', cat:'Novedades normativas', color:'#c0392b', t:'Productos prohibidos en boticas: qué cambió con la RM 734-2025/MINSA',
+  r:'Alimentos, salvo agua, bebidas con electrolitos y alimentos para regímenes especiales.', f:'12 nov 2026', min:4,
+  body:[
+   ['p','En octubre de 2025 el MINSA aprobó, mediante la RM 734-2025/MINSA, una nueva relación de productos y servicios que no se pueden comercializar ni brindar en farmacias, boticas, farmacias de establecimientos de salud y botiquines.'],
+   ['h2','Qué revisar en su catálogo'],
+   ['p','Entre los productos figuran los alimentos, con excepción del agua, las bebidas con adición de electrolitos y los alimentos para regímenes especiales. También hay servicios prohibidos, como los análisis clínicos y las consultas médicas.'],
+   ['h2','Por qué conviene que el sistema lo bloquee'],
+   ['p','La lista puede cambiar. Un sistema que la mantiene como dato actualizado bloquea la venta y el alta del producto apenas cambia la norma, sin esperar a que alguien lo recuerde en el mostrador.']]},
+ {slug:'fefo-explicado-para-el-mostrador', cat:'Gestión de inventario', color:'#b7791f', t:'FEFO explicado para el mostrador',
+  r:'Sale primero el lote que vence primero. El cajero no elige lote.', f:'5 nov 2026', min:4,
+  body:[
+   ['p','FEFO significa que la primera unidad que sale es la del lote con vencimiento más cercano. No es lo mismo que «lo primero que llegó».'],
+   ['h2','Cuando la venta se reparte'],
+   ['p','Si el primer lote tiene 160 tabletas y el cliente lleva dos cajas de 100, salen 160 del primer lote y 40 del siguiente. El sistema registra los dos movimientos con su costo.'],
+   ['h2','El lote vencido'],
+   ['p','Un lote vencido queda bloqueado para la venta. Sale por canje con la droguería o por baja, nunca por el mostrador.']]},
+ {slug:'arqueo-de-caja-que-si-controla', cat:'Ventas y caja', color:'#128a5a', t:'Un arqueo de caja que sí controla',
+  r:'Si quien cuenta ve la cifra esperada antes de contar, el arqueo deja de ser un control.', f:'29 oct 2026', min:4,
+  body:[
+   ['p','El arqueo compara lo que hay en caja contra lo que debería haber, por medio de pago. Para que sirva, se cuenta a ciegas: primero se declara, después se compara.'],
+   ['h2','El patrón importa más que la diferencia'],
+   ['p','Una diferencia aislada casi siempre es un error de vuelto. La misma persona con faltantes todas las semanas es otra cosa, y solo se ve cuando las diferencias se acumulan por responsable.']]},
+ {slug:'libro-de-controlados-que-exige', cat:'Cumplimiento DIGEMID', color:'#071f3d', t:'Libro de controlados: qué se anota y cuándo',
+  r:'La receta especial tiene vigencia de tres días y queda retenida en el establecimiento.', f:'22 oct 2026', min:5,
+  body:[
+   ['p','El Reglamento de estupefacientes, psicotrópicos y otras sustancias sujetas a fiscalización sanitaria (DS 023-2001-SA y modificatorias) exige que farmacias y boticas lleven libros oficiales de control, visados por la autoridad regional.'],
+   ['h2','Cada dispensación, en su momento'],
+   ['p','La anotación se hace al entregar el producto, con la receta especial, el paciente, el prescriptor y la cantidad. El libro no se puede reconstruir después.'],
+   ['h2','El balance trimestral'],
+   ['p','Ingresos, salidas y saldo por producto, con las recetas originales foliadas. Si el libro se llevó bien, el balance sale solo.']]}
+];
+
+var PLANES = [
+ {id:'botica', n:'Botica', p:79, u:'al mes', d:'Para una botica que quiere vender y controlar su inventario.', li:['1 sede · hasta 4 usuarios','Punto de venta y boletas electrónicas','Inventario por lote y FEFO','Caja con arqueo a ciegas','Compras, proveedores y encargos']},
+ {id:'cumplimiento', n:'Botica + Cumplimiento', p:129, u:'al mes', dest:true, d:'Para estar en regla ante DIGEMID todo el año.', li:['Todo lo del plan Botica','1 sede · hasta 8 usuarios','Controlados: receta especial, libro y balance','30 % de genéricos, temperatura, prohibidos','Observatorio y expediente de inspección','Panel del dueño y reportes']},
+ {id:'cadena', n:'Cadena', p:99, u:'por sede al mes', d:'Para 3 o más locales.', li:['Todo lo de Cumplimiento','Sedes y usuarios sin tope','Traslados entre sedes','Panel consolidado','CRM y campañas por WhatsApp','API e integraciones']}
+];
+var COMP = [
+ ['Punto de venta y comprobantes electrónicos',1,1,1],['Inventario por lote y FEFO',1,1,1],['Caja, turnos y arqueo',1,1,1],['Compras, XML de droguerías y encargos',1,1,1],
+ ['Cuentas por pagar',0,1,1],['Controlados (libro y balance)',0,1,1],['Semáforo del 30 % de genéricos',0,1,1],['Temperatura y humedad',0,1,1],['Observatorio de precios',0,1,1],['Expediente de inspección',0,1,1],['Panel del dueño y reportes',0,1,1],
+ ['Traslados entre sedes',0,0,1],['CRM y campañas',0,0,1],['API e integraciones',0,0,1]
+];
+var FAQ = [
+ ['¿Necesito instalar algo?','No. BoticaPro funciona en el navegador. Para el mostrador basta una computadora, un lector de código de barras y una impresora térmica de 80 mm.'],
+ ['¿Qué pasa con mi información del sistema anterior?','La migramos. Catálogo, inventario con lotes y vencimientos, clientes y proveedores. Es parte de la implementación.'],
+ ['¿Emite boletas y facturas electrónicas?','Sí: boletas, facturas y notas de crédito, con una serie por cada local.'],
+ ['¿Quién ve los datos de mis pacientes?','Solo el químico farmacéutico y el Director Técnico. Para los demás roles aparecen reservados, y cada consulta queda registrada.'],
+ ['¿Hay permanencia?','No. Puede cambiar de plan o cancelar. Si baja de plan, sus datos no se borran.'],
+ ['¿Qué pasa si se va el internet?','(Pendiente de decisión del producto: se responde cuando se defina el funcionamiento sin conexión.)']
+];
+
+/* ================= SECCIONES REUTILIZABLES ================= */
+function shot(img, alt){ return '<div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/'+img+'" alt="'+esc(alt)+'" loading="lazy"></div>'; }
+function bloqueModulo(m, i){
+  return '<div class="mod'+(i%2?' inv':'')+'"><div class="txt"><span class="eyebrow">'+esc(m.eye)+'</span><h2>'+esc(m.t)+'</h2><ul>'+
+    m.li.map(function(x){ return '<li>'+T+'<span>'+esc(x)+'</span></li>'; }).join('')+'</ul>'+
+    '<div class="links"><a class="btn p" href="#/registro">Probar gratis</a><a class="l" href="#/demo">Ver una demo →</a></div></div>'+shot(m.img, m.t)+'</div>';
+}
+function seccionVideo(){
+  return '<section class="alt"><div class="wrap center"><span class="eyebrow">Video</span><h2>Un día en una botica con BoticaPro, en 2 minutos</h2>'+
+    '<p class="muted">De la apertura del turno a la visita del inspector.</p></div><div class="wrap"><div class="vgrid">'+
+    '<div class="video" data-video="principal"><img src="img/app-inicio.jpg" alt="Video: un día en la botica"><div class="play"><b></b><span>Ver el recorrido · 2:00</span></div></div>'+
+    '<div class="vmini">'+VIDEOS_CORTOS.map(function(v, i){ return '<div class="video" data-video="corto'+i+'"><img src="img/'+v.img+'" alt=""><div>'+esc(v.t)+'<span>Video corto · '+esc(v.d)+'</span></div></div>'; }).join('')+
+    '</div></div></div></section>';
+}
+function seccionPrecios(resumen){
+  var cards = '<div class="planes">'+PLANES.map(function(p){
+    return '<div class="card plan'+(p.dest?' dest':'')+'">'+(p.dest?'<span class="tag">El más elegido</span>':'')+
+      '<h3>'+esc(p.n)+'</h3><p class="muted small">'+esc(p.d)+'</p><div class="precio">S/ '+p.p+' <small>'+esc(p.u)+'</small></div>'+
+      '<ul>'+p.li.map(function(x){ return '<li>'+T+'<span>'+esc(x)+'</span></li>'; }).join('')+'</ul>'+
+      '<a class="btn '+(p.dest?'p':'o')+'" href="#/registro?plan='+p.id+'">Empezar prueba</a></div>';
+  }).join('')+'</div><p class="small muted center" style="margin-top:16px">Implementación y carga inicial del inventario: S/ 350, una vez. (¿Precios con IGV? Pendiente: decisión D-08.)</p>';
+  if(resumen) return cards + '<p class="center" style="margin-top:8px"><a class="btn o" href="#/precios">Comparar planes en detalle</a></p>';
+  return cards + '<table class="comp"><thead><tr><th>Módulo</th><th>Botica</th><th>Cumplimiento</th><th>Cadena</th></tr></thead><tbody>'+
+    COMP.map(function(r){ return '<tr><td>'+esc(r[0])+'</td>'+[1,2,3].map(function(k){ return '<td>'+(r[k]?'<span class="si">✓</span>':'<span class="no">—</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>';
+}
+function seccionFaq(){
+  return '<section><div class="wrap" style="max-width:820px"><div class="center"><span class="eyebrow">Preguntas frecuentes</span><h2>Lo que nos preguntan antes de empezar</h2></div><div class="faq" style="margin-top:26px">'+
+    FAQ.map(function(f){ return '<details><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>'; }).join('')+'</div></div></section>';
+}
+function seccionCtaFinal(){
+  return '<section><div class="wrap"><div class="ctafin dark"><div><h2>¿Lista su botica para la próxima inspección?</h2><p class="muted">Pruebe 14 días con sus propios productos. Le ayudamos a cargar el inventario.</p></div>'+
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end"><a class="btn p" href="#/registro">Crear mi cuenta gratis</a><button class="btn g" data-wsp>Escribir por WhatsApp</button></div></div>'+
+    '<div class="garant">'+[['🔒','Datos protegidos (Ley 29733)'],['💾','Respaldos diarios'],['💬','Soporte por WhatsApp'],['⚖️','Cambios normativos incluidos'],['☁️','Sin instalar nada']].map(function(g){ return '<div><i>'+g[0]+'</i>'+esc(g[1])+'</div>'; }).join('')+'</div></div></section>';
+}
+function tarjetaPost(p){
+  return '<a class="post" href="#/blog/'+p.slug+'"><div class="cov" style="background:linear-gradient(135deg,'+p.color+',#071f3d)">'+esc(p.cat)+'</div>'+
+    '<div class="bd"><span class="cat">'+esc(p.cat)+'</span><h3>'+esc(p.t)+'</h3><p class="small muted">'+esc(p.r)+'</p><span class="meta">'+esc(p.f)+' · '+p.min+' min de lectura</span></div></a>';
+}
+
+/* ================= PÁGINAS ================= */
+var P = {};
+P.inicio = function(){
+  return '<section class="dark hero"><div class="wrap grid"><div><span class="eyebrow" style="color:#7fd9d9">Sistema para boticas y farmacias del Perú</span>'+
+    '<h1>Su botica en regla y con el inventario cuadrado</h1>'+
+    '<p class="muted" style="font-size:1.12rem">Punto de venta, inventario por lote y cumplimiento DIGEMID en un solo sistema. Sin instalar nada.</p>'+
+    '<ul><li>'+T+'Sale primero el lote que vence primero, automáticamente</li><li>'+T+'Libro de controlados, 30 % de genéricos y temperatura al día</li><li>'+T+'Boletas y facturas electrónicas, una serie por local</li></ul>'+
+    '<div class="ctas"><a class="btn p" href="#/registro">Prueba gratis 14 días</a><button class="btn g" data-video="principal">▶ Ver demo en 2 min</button></div>'+
+    '<div class="rating"><div class="avs"><span style="background:#10a2a2">RM</span><span style="background:#b7791f">JS</span><span style="background:#128a5a">DP</span><span style="background:#c0392b">CI</span></div><span>Hecho con Directores Técnicos de Lima · <b style="color:#fff">ejemplo: reemplazar por la calificación real</b></span></div></div>'+
+    shot('app-pos.jpg','Punto de venta de BoticaPro')+'</div></section>'+
+
+    '<section style="padding:46px 0"><div class="wrap center"><p class="muted small" style="font-weight:700;letter-spacing:.08em;text-transform:uppercase">Boticas y gremios que confían en BoticaPro</p>'+
+    '<div class="logos">'+['Logo cliente 1','Logo cliente 2','Logo cliente 3','Gremio aliado','Logo cliente 4','Logo cliente 5'].map(function(x){ return '<div>'+x+'</div>'; }).join('')+'</div>'+
+    '<span class="nota">Espacio para logos con autorización escrita de cada cliente.</span></div></section>'+
+
+    seccionVideo()+
+
+    '<section><div class="wrap"><div class="center"><span class="eyebrow">El problema</span><h2>Lo que le cuesta plata a una botica no se ve en la caja</h2></div>'+
+    '<div class="prob">'+[['La inspección','Un libro de controlados que no cuadra, días sin registro de temperatura o un producto prohibido en el estante. Se descubre el día que llega el inspector.'],
+      ['La merma','Lotes que vencen sin que nadie avise, diferencias de caja que nadie explica, ajustes de inventario sin responsable.'],
+      ['La doble digitación','La factura de la droguería se escribe otra vez. Los reportes se arman a mano a fin de mes.']].map(function(x){ return '<div class="card"><h3>'+x[0]+'</h3><p class="muted">'+x[1]+'</p></div>'; }).join('')+'</div></div></section>'+
+
+    '<section class="alt" style="padding-top:40px"><div class="wrap">'+MODULOS.map(bloqueModulo).join('')+'</div></section>'+
+
+    '<section class="dark"><div class="wrap"><span class="eyebrow" style="color:#7fd9d9">Beneficios</span><h2>Hecho para la botica que quiere dormir tranquila</h2>'+
+    '<p class="muted" style="max-width:640px">Compromisos del producto, no estadísticas de marketing: cuando haya clientes, aquí van sus cifras reales.</p>'+
+    '<div class="stats">'+[['5 min','para abrir el turno con lo urgente a la vista'],['0','lotes vencidos que pasan por el mostrador'],['1 clic','para el expediente de inspección'],['Cada día','el 30 % de genéricos medido por principio activo']].map(function(s){ return '<div class="stat"><b>'+s[0]+'</b><span class="muted">'+s[1]+'</span></div>'; }).join('')+'</div>'+
+    '<div class="badges"><span>Datos alojados con respaldo diario</span><span>Encargado de tratamiento · Ley 29733</span><span>Boletas electrónicas SUNAT</span><span>Actualizaciones normativas incluidas</span></div></div></section>'+
+
+    '<section><div class="wrap"><div class="center"><span class="eyebrow">Testimonios</span><h2>Lo que dicen los Directores Técnicos</h2></div>'+
+    '<div class="testis">'+[['El día de la inspección imprimí el expediente y ya. Lo difícil fue lo de todo el año, y eso ya estaba.','QF. Nombre Apellido','Directora Técnica · Botica (distrito)'],
+      ['Antes encontrábamos los vencidos en el inventario de fin de año. Ahora el sistema avisa a los 60 días y canjeamos.','Nombre Apellido','Dueño · Botica (distrito)'],
+      ['La factura de la droguería entra con el XML. Lo que no reconoce me lo deja para revisar.','Nombre Apellido','Administradora · Cadena de 4 locales']].map(function(t){ return '<div class="card testi"><q>'+esc(t[0])+'</q><div class="who"><span>'+t[1].split(' ').map(function(x){return x[0];}).slice(0,2).join('')+'</span><div><b>'+esc(t[1])+'</b><div class="small muted">'+esc(t[2])+'</div></div></div></div>'; }).join('')+'</div>'+
+    '<p class="center"><span class="nota">Formato de ejemplo: publicar solo testimonios reales con autorización escrita.</span></p></div></section>'+
+
+    '<section class="alt"><div class="wrap"><div class="center"><span class="eyebrow">Precios</span><h2>Un plan para cada botica</h2><p class="muted">Sin permanencia. Cambie de plan cuando quiera.</p></div>'+seccionPrecios(true)+'</div></section>'+
+    seccionFaq()+seccionCtaFinal();
+};
+P.funcionalidades = function(){
+  return '<section class="dark" style="padding:64px 0"><div class="wrap"><div class="crumb" style="color:#7fd9d9">Inicio / Funcionalidades</div><h1>Todo lo que una botica necesita, en un solo sistema</h1><p class="muted" style="max-width:680px;font-size:1.1rem">Venta, inventario, compras, caja y cumplimiento comparten los mismos datos: lo que se vende descuenta el lote correcto y queda listo para la inspección.</p></div></section>'+
+    '<section style="padding-top:30px"><div class="wrap">'+MODULOS.map(bloqueModulo).join('')+'</div></section>'+seccionVideo()+seccionCtaFinal();
+};
+P.cumplimiento = function(){
+  var items = [['Controlados','Receta especial con vigencia de tres días, libro de control con correlativo por local y balance trimestral.','app-controlados.jpg'],
+    ['30 % de genéricos','Semáforo por principio activo del listado oficial, con las unidades que faltan comprar.','app-genericos.jpg'],
+    ['Temperatura y humedad','Registro diario por ambiente; fuera de rango, la acción correctiva es obligatoria antes de guardar.','app-temperatura.jpg'],
+    ['Expediente de inspección','Libro, genéricos, temperatura, prohibidos, vencimientos y Observatorio en un documento A4.','app-expediente.jpg']];
+  return '<section class="dark" style="padding:64px 0"><div class="wrap"><div class="crumb" style="color:#7fd9d9">Inicio / Cumplimiento DIGEMID</div><h1>Cumplir no es tener el documento. Es haberlo hecho todo el año.</h1>'+
+    '<p class="muted" style="max-width:700px;font-size:1.1rem">BoticaPro deja registro de cuándo se cumplió cada proceso y avisa cuando no. El día de la inspección, el expediente solo junta lo que ya estaba.</p>'+
+    '<div class="ctas" style="display:flex;gap:12px;margin-top:20px"><a class="btn p" href="#/recursos/checklist-inspeccion">Descargar checklist de inspección</a><a class="btn g" href="#/demo">Ver una demo</a></div></div></section>'+
+    '<section><div class="wrap">'+items.map(function(x, i){ return bloqueModulo({eye:'Cumplimiento', t:x[0], li:[x[1]], img:x[2]}, i); }).join('')+'</div></section>'+
+    '<section class="alt"><div class="wrap"><h2>La normativa que el sistema sigue</h2><div class="prob">'+
+    [['DS 023-2001-SA','Estupefacientes y psicotrópicos: receta especial, libros de control y balance trimestral.'],['Ley 32033','Al menos 30 % de la oferta de marca en genéricos DCI del listado oficial.'],['RM 734-2025/MINSA','Productos y servicios prohibidos en farmacias y boticas.']].map(function(n){ return '<div class="card" style="border-top-color:var(--teal)"><h3>'+n[0]+'</h3><p class="muted">'+n[1]+'</p></div>'; }).join('')+
+    '</div><p class="small muted" style="margin-top:14px">Información de referencia; no constituye asesoría legal. Las listas regulatorias se actualizan desde el catálogo maestro.</p></div></section>'+seccionCtaFinal();
+};
+P.cadenas = function(){
+  return '<section class="dark" style="padding:64px 0"><div class="wrap"><div class="crumb" style="color:#7fd9d9">Inicio / Para cadenas</div><h1>Varias sedes, un solo control</h1><p class="muted" style="max-width:680px;font-size:1.1rem">Cada local con su stock, su serie, su caja y su libro. El dueño ve todo junto.</p></div></section>'+
+    '<section><div class="wrap">'+[{eye:'Panel consolidado', t:'Todas sus sedes en una pantalla', li:['Venta y margen por sede','Diferencias de caja por persona','Anulaciones y ajustes negativos'], img:'app-panel.jpg'},
+      {eye:'Traslados', t:'Sin stock aquí, con stock allá', li:['El punto de venta muestra el stock de la otra sede','Guía de traslado que conserva lote, vencimiento y costo','Entrada y salida en el kardex de cada local'], img:'app-inventario.jpg'},
+      {eye:'Clientes', t:'Campañas por WhatsApp con consentimiento', li:['Recompra de tratamientos continuos','Clientes dormidos y cumpleaños','Solo a quien aceptó recibir mensajes'], img:'app-clientes.jpg'}].map(bloqueModulo).join('')+'</div></section>'+
+    '<section class="alt"><div class="wrap center"><h2>Plan Cadena: S/ 99 por sede al mes</h2><p class="muted">Desde 3 sedes. Usuarios sin tope.</p><a class="btn p" href="#/demo">Agendar una demo para mi cadena</a></div></section>';
+};
+P.precios = function(){
+  return '<section style="padding-top:60px"><div class="wrap"><div class="center"><div class="crumb">Inicio / Precios</div><h1>Precios simples, sin permanencia</h1><p class="muted">Pruebe 14 días gratis. Si baja de plan, sus datos no se borran.</p></div>'+seccionPrecios(false)+'</div></section>'+seccionFaq()+seccionCtaFinal();
+};
+P.blog = function(){
+  var cats = ['Todos'].concat(POSTS.map(function(p){ return p.cat; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
+  return '<section style="padding-top:60px"><div class="wrap"><div class="crumb">Inicio / Blog</div><h1>Blog de BoticaPro</h1><p class="muted">Cumplimiento, inventario y caja, explicados para quien atiende el mostrador.</p>'+
+    '<div class="fld" style="max-width:420px;margin-top:16px"><input id="bBusca" placeholder="Buscar artículos…" aria-label="Buscar artículos"></div>'+
+    '<div class="filtros" id="bCats">'+cats.map(function(c, i){ return '<button class="'+(i?'':'on')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
+    '<div class="posts" id="bLista"></div></div></section>'+
+    '<section class="alt"><div class="wrap"><div class="formgrid"><div><span class="eyebrow">Recurso gratuito</span><h2>Checklist para la inspección</h2><p class="muted">Lo que suele revisar el inspector, proceso por proceso, en una hoja para imprimir.</p></div>'+formRecurso()+'</div></div></section>';
+};
+P.post = function(slug){
+  var p = POSTS.filter(function(x){ return x.slug === slug; })[0];
+  if(!p) return P.noexiste();
+  var rel = POSTS.filter(function(x){ return x !== p; }).slice(0, 3);
+  return '<section style="padding-top:50px"><div class="wrap"><article class="art"><div class="crumb"><a href="#/blog">Blog</a> / '+esc(p.cat)+'</div><span class="eyebrow">'+esc(p.cat)+'</span><h1>'+esc(p.t)+'</h1>'+
+    '<p class="lead">'+esc(p.r)+'</p><p class="small muted">Equipo BoticaPro · '+esc(p.f)+' · '+p.min+' min</p><hr style="border:0;border-top:1px solid var(--line);margin:24px 0">'+
+    p.body.map(function(b){ return b[0] === 'h2' ? '<h2>'+esc(b[1])+'</h2>' : '<p>'+esc(b[1])+'</p>'; }).join('')+
+    '<div class="ctabox"><h3>¿Quiere ver esto funcionando en su botica?</h3><p class="muted">Pruebe BoticaPro 14 días con sus productos.</p><a class="btn p" href="#/registro">Prueba gratis</a> <a class="btn o" href="#/demo">Agendar demo</a></div></article>'+
+    '<h2 style="margin-top:40px">Artículos relacionados</h2><div class="posts">'+rel.map(tarjetaPost).join('')+'</div></div></section>';
+};
+function formRecurso(){
+  return '<form class="f" data-form="recurso"><div class="fld"><label>Nombre</label><input name="nombre" required></div><div class="fld"><label>Correo</label><input name="correo" type="email" required></div>'+
+    '<div class="two"><div class="fld"><label>WhatsApp (opcional)</label><input name="whatsapp" inputmode="tel"></div><div class="fld"><label>Su rol</label><select name="rol"><option>Director Técnico</option><option>Dueño</option><option>Otro</option></select></div></div>'+
+    consentimiento()+'<input class="hp" name="web" tabindex="-1" autocomplete="off"><button class="btn p" style="width:100%">Descargar checklist</button><div data-salida></div></form>';
+}
+function consentimiento(){
+  return '<label class="chk"><input type="checkbox" name="consiente"><span>Acepto recibir comunicaciones de BoticaPro por correo o WhatsApp. Puedo darme de baja cuando quiera. Ver la <a href="#/legal/privacidad">política de privacidad</a>.</span></label>';
+}
+P.demo = function(){
+  return '<section style="padding-top:60px"><div class="wrap formgrid"><div><div class="crumb">Inicio / Agendar demo</div><h1>Vea BoticaPro con sus propios casos</h1><p class="muted" style="font-size:1.08rem">30 minutos por videollamada o en su botica (Lima). Le mostramos una venta, una recepción de droguería y el expediente de inspección.</p>'+
+    '<ul style="list-style:none;padding:0;display:grid;gap:10px;margin-top:20px">'+['Revisamos cómo trabaja hoy','Le mostramos su caso más difícil','Le decimos qué plan le conviene, aunque sea el más barato'].map(function(x){ return '<li style="display:flex;gap:10px">'+T+esc(x)+'</li>'; }).join('')+'</ul></div>'+
+    '<form class="f" data-form="demo"><h3>Agendar demo</h3><div class="two"><div class="fld"><label>Nombre</label><input name="nombre" required></div><div class="fld"><label>WhatsApp</label><input name="whatsapp" required inputmode="tel"></div></div>'+
+    '<div class="two"><div class="fld"><label>Nombre de la botica</label><input name="botica" required></div><div class="fld"><label>Distrito</label><input name="distrito"></div></div>'+
+    '<div class="two"><div class="fld"><label>N.º de locales</label><select name="sedes"><option>1</option><option>2</option><option>3 a 5</option><option>Más de 5</option></select></div><div class="fld"><label>Sistema actual</label><select name="sistema"><option>Cuaderno / Excel</option><option>Solo facturador</option><option>Otro sistema de boticas</option></select></div></div>'+
+    consentimiento()+'<input class="hp" name="web" tabindex="-1" autocomplete="off"><button class="btn p" style="width:100%">Quiero mi demo</button><div data-salida></div></form></div></section>';
+};
+P.registro = function(){
+  var plan = (leeUtm().plan) || 'cumplimiento';
+  return '<section style="padding-top:60px"><div class="wrap formgrid"><div><div class="crumb">Inicio / Prueba gratis</div><h1>Cree su cuenta y pruebe 14 días</h1><p class="muted" style="font-size:1.08rem">Sin tarjeta. Al terminar la prueba elige su plan o su cuenta se pausa, sin cobros.</p>'+
+    '<div class="card" style="margin-top:20px"><b>Los 3 primeros pasos</b><ol class="muted" style="margin:10px 0 0 18px;padding:0"><li>Cargue su inventario con lotes y vencimientos (o mándenos su Excel).</li><li>Emita su primera boleta.</li><li>Registre la temperatura de hoy.</li></ol></div></div>'+
+    '<form class="f" data-form="prueba"><h3>Datos de la botica</h3><div class="fld"><label>RUC</label><input name="ruc" required inputmode="numeric" maxlength="11" placeholder="11 dígitos"><div class="small muted" data-rz></div></div>'+
+    '<div class="two"><div class="fld"><label>Su nombre</label><input name="nombre" required></div><div class="fld"><label>Correo</label><input name="correo" type="email" required></div></div>'+
+    '<div class="two"><div class="fld"><label>WhatsApp</label><input name="whatsapp" required inputmode="tel"></div><div class="fld"><label>Plan para la prueba</label><select name="plan">'+PLANES.map(function(p){ return '<option value="'+p.id+'"'+(p.id===plan?' selected':'')+'>'+esc(p.n)+'</option>'; }).join('')+'</select></div></div>'+
+    consentimiento()+'<input class="hp" name="web" tabindex="-1" autocomplete="off"><button class="btn p" style="width:100%">Crear mi cuenta</button>'+
+    '<p class="small muted" style="margin:10px 0 0">Para probar: RUC válido 20601234565; inválido 20601234567.</p><div data-salida></div></form></div></section>';
+};
+P.recurso = function(){
+  return '<section style="padding-top:60px"><div class="wrap formgrid"><div><div class="crumb">Recursos / Checklist de inspección</div><h1>Checklist para la inspección de su botica</h1><p class="muted">Una hoja por proceso: controlados, temperatura, vencimientos, genéricos, prohibidos y Observatorio.</p></div>'+formRecurso()+'</div></section>';
+};
+P.contacto = function(){
+  return '<section style="padding-top:60px"><div class="wrap formgrid"><div><div class="crumb">Inicio / Contacto</div><h1>Hablemos</h1><p class="muted">Respondemos el mismo día hábil. Si prefiere, escríbanos por WhatsApp.</p></div>'+
+    '<form class="f" data-form="contacto"><div class="fld"><label>Nombre</label><input name="nombre" required></div><div class="two"><div class="fld"><label>Correo</label><input name="correo" type="email"></div><div class="fld"><label>WhatsApp</label><input name="whatsapp"></div></div>'+
+    '<div class="fld"><label>Mensaje</label><textarea name="mensaje" rows="4" required></textarea></div>'+consentimiento()+'<input class="hp" name="web" tabindex="-1" autocomplete="off"><button class="btn p" style="width:100%">Enviar</button><div data-salida></div></form></div></section>';
+};
+P.nosotros = function(){
+  return '<section style="padding-top:60px"><div class="wrap" style="max-width:800px"><div class="crumb">Inicio / Nosotros</div><h1>Hacemos software para que la botica cumpla sin papeleo</h1><p class="muted" style="font-size:1.08rem">BoticaPro es un producto de Grupo de Soluciones Creativas. Lo diseñamos con Directores Técnicos y dueños de boticas de Lima. (Completar con la historia, el equipo y la dirección.)</p></div></section>'+seccionCtaFinal();
+};
+P.legal = function(cual){
+  var t = {privacidad:'Política de privacidad', terminos:'Términos y condiciones', 'libro-de-reclamaciones':'Libro de Reclamaciones'}[cual] || 'Legal';
+  var cuerpo = cual === 'libro-de-reclamaciones'
+    ? '<p class="muted">Conforme al Código de Protección y Defensa del Consumidor. (Formulario oficial: datos del consumidor, bien contratado, detalle del reclamo o queja, pedido. Se entrega constancia con número correlativo.)</p>'
+    : '<p class="muted">Texto legal pendiente de redacción por el área legal. Debe cubrir: titular del banco de datos, finalidades, consentimiento, encargados (incluido BoticaPro frente a cada botica), derechos ARCO y plazos.</p>';
+  return '<section style="padding-top:60px"><div class="wrap" style="max-width:800px"><div class="crumb">Inicio / Legal</div><h1>'+esc(t)+'</h1>'+cuerpo+'</div></section>';
+};
+P.crm = function(){
+  var etapas = [['nuevo','Nuevo'],['contactado','Contactado'],['demo_agendada','Demo agendada'],['prueba','En prueba'],['suscriptor','Suscriptor'],['ganado','Ganado']];
+  var ls = leads();
+  return '<section style="padding-top:50px"><div class="wrap"><div class="crumb">Demo interna · no es parte del sitio público</div><h1>CRM comercial (vista de la consola)</h1>'+
+    '<p class="muted">Lo que llega desde los formularios de este sitio, con su origen. En producción vive en la consola del proveedor («Leads del sitio»).</p>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><a class="btn o" href="#/demo?utm_source=facebook&utm_medium=cpc&utm_campaign=inspeccion">Simular visita desde campaña de Facebook</a><button class="btn o" id="crmBorrar">Vaciar leads de prueba</button></div>'+
+    '<div class="kanban">'+etapas.map(function(e){
+      var en = ls.filter(function(l){ return l.etapa === e[0]; });
+      return '<div class="col"><h4>'+e[1]+' · '+en.length+'</h4>'+en.map(function(l){
+        return '<div class="lead"><b>'+esc(l.nombre || l.correo)+'</b>'+esc(l.botica || l.ruc || '')+'<div class="small muted">'+esc(l.formulario)+' · '+esc(l.creado)+'</div>'+
+          '<span class="pill">'+esc(l.utm_source)+(l.utm_campaign?' / '+esc(l.utm_campaign):'')+'</span>'+(l.consiente?'<span class="pill">consiente</span>':'<span class="pill" style="background:#fdeceb;color:#c0392b">sin consentimiento</span>')+
+          '<div class="small muted">entrada: '+esc(l.entrada)+'</div></div>';
+      }).join('')+'</div>';
+    }).join('')+'</div>'+
+    '<p class="small muted" style="margin-top:14px">Etapas completas en producción: nuevo → contactado → demo agendada → demo hecha → prueba → propuesta → ganado | perdido (con motivo).</p></div></section>';
+};
+P.noexiste = function(){ return '<section><div class="wrap center"><h1>Página no encontrada</h1><a class="btn p" href="#/">Ir al inicio</a></div></section>'; };
+
+/* ================= ROUTER ================= */
+var TITULOS = {inicio:'Sistema para boticas en regla', funcionalidades:'Funcionalidades', cumplimiento:'Cumplimiento DIGEMID', cadenas:'Para cadenas', precios:'Precios', blog:'Blog', demo:'Agendar demo', registro:'Prueba gratis', contacto:'Contacto', nosotros:'Nosotros', crm:'CRM (demo)'};
+function ruta(){
+  var h = (location.hash || '#/').split('?')[0].replace(/^#\/?/, '');
+  var parts = h.split('/');
+  var html, clave = parts[0] || 'inicio';
+  if(clave === 'inicio' || clave === '') html = P.inicio();
+  else if(clave === 'blog' && parts[1]) { html = P.post(parts[1]); clave = 'blog'; }
+  else if(clave === 'recursos') html = P.recurso();
+  else if(clave === 'legal') html = P.legal(parts[1]);
+  else if(P[clave]) html = P[clave]();
+  else html = P.noexiste();
+  $('#app').innerHTML = html;
+  document.title = 'BoticaPro · ' + (TITULOS[clave] || 'Sitio');
+  $$('#menu a').forEach(function(a){ a.classList.toggle('on', a.getAttribute('data-r') === clave); });
+  $('#menu').classList.remove('abierto');
+  window.scrollTo(0, 0);
+  if(clave === 'blog' && !parts[1]) pintaBlog();
+  enlazaForms();
+  medir('vista_' + clave);
+}
+function pintaBlog(){
+  var cat = 'Todos', q = '';
+  function f(){
+    var l = POSTS.filter(function(p){ return (cat === 'Todos' || p.cat === cat) && (!q || (p.t + ' ' + p.r).toLowerCase().indexOf(q) !== -1); });
+    $('#bLista').innerHTML = l.map(tarjetaPost).join('') || '<p class="muted">Sin artículos para esa búsqueda.</p>';
+  }
+  $('#bCats').addEventListener('click', function(e){ var b = e.target.closest('button[data-cat]'); if(!b) return; cat = b.getAttribute('data-cat'); $$('#bCats button').forEach(function(x){ x.classList.toggle('on', x === b); }); f(); });
+  $('#bBusca').addEventListener('input', function(){ q = this.value.toLowerCase().trim(); f(); });
+  f();
+}
+function enlazaForms(){
+  $$('form[data-form]').forEach(function(fm){
+    var ruc = fm.querySelector('input[name="ruc"]');
+    if(ruc) ruc.addEventListener('input', function(){
+      var v = this.value.replace(/\D/g, ''); this.value = v;
+      var out = fm.querySelector('[data-rz]');
+      out.innerHTML = v.length === 11 ? (rucValido(v) ? '<span style="color:var(--ok)">RUC válido. (En producción se completa la razón social.)</span>' : '<span class="err">RUC inválido: revise los dígitos.</span>') : '';
+    });
+    fm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var d = {}; $$('input,select,textarea', fm).forEach(function(i){ if(i.name) d[i.name] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
+      var out = fm.querySelector('[data-salida]');
+      if(d.web){ return; } // honeypot
+      var tipo = fm.getAttribute('data-form');
+      if(tipo === 'prueba' && !rucValido(d.ruc || '')){ out.innerHTML = '<p class="err">El RUC no es válido.</p>'; return; }
+      if(!d.correo && !d.whatsapp){ out.innerHTML = '<p class="err">Déjenos un correo o un WhatsApp para responderle.</p>'; return; }
+      var l = guardaLead({formulario:tipo, nombre:d.nombre, correo:d.correo, whatsapp:d.whatsapp, botica:d.botica, ruc:d.ruc, distrito:d.distrito,
+        sedes:d.sedes, sistema:d.sistema, plan:d.plan, consiente:!!d.consiente,
+        etapa: tipo === 'prueba' ? 'prueba' : tipo === 'recurso' ? 'suscriptor' : 'nuevo'});
+      var msg = {demo:'Listo. Le escribimos por WhatsApp hoy mismo para coordinar la hora.', prueba:'Cuenta creada en modo prueba (simulado). Le enviamos el acceso por correo.', recurso:'Listo. El checklist va a su correo (simulado).', contacto:'Mensaje recibido. Le respondemos hoy.'}[tipo];
+      out.innerHTML = '<div class="ok" style="margin-top:14px">'+esc(msg)+'<div class="small" style="font-weight:500;margin-top:6px">Registrado como lead '+esc(l.id)+' · origen: '+esc(l.utm_source)+(l.utm_campaign?' / '+esc(l.utm_campaign):'')+'. <a href="#/crm">Ver en el CRM de demostración</a></div></div>';
+      fm.querySelector('button.btn').disabled = true;
+    });
+  });
+  var cb = $('#crmBorrar'); if(cb) cb.addEventListener('click', function(){ try { localStorage.removeItem(LEADS_KEY); } catch(e){} ruta(); });
+}
+
+/* ================= VIDEO (modal con guion) =================
+   En producción: iframe de YouTube/Vimeo cargado solo al hacer clic.
+   En el prototipo: las escenas del guion del video principal. */
+var tVideo = null;
+function abreVideo(cual){
+  medir('video_play_' + cual);
+  var escenas = cual === 'principal' ? VIDEO : [VIDEOS_CORTOS[+cual.replace('corto','')]].map(function(v){ return {img:v.img, t:v.t, d:'Video corto ('+v.d+'). Guion por escribir.'}; });
+  var i = 0;
+  function pinta(){
+    var e = escenas[i];
+    $('#mCuerpo').innerHTML = '<div class="escena"><img src="img/'+e.img+'" alt=""><div class="cap"><b>'+esc(e.t)+'</b>'+esc(e.d)+'</div></div>'+
+      '<div class="prog"><i id="vProg"></i></div>'+
+      '<div class="guion"><span style="margin-right:6px">Guion:</span>'+escenas.map(function(x, k){ return '<button data-e="'+k+'" class="'+(k===i?'on':'')+'">'+esc(x.t.split(' · ')[0])+'</button>'; }).join('')+'</div>';
+    var pr = $('#vProg'); pr.style.transition = 'none'; pr.style.width = '0';
+    setTimeout(function(){ pr.style.transition = 'width 4.5s linear'; pr.style.width = '100%'; }, 30);
+  }
+  clearInterval(tVideo);
+  tVideo = setInterval(function(){ i = (i + 1) % escenas.length; pinta(); }, 4600);
+  pinta();
+  $('#modal').classList.add('on');
+  $('#mCuerpo').onclick = function(ev){ var b = ev.target.closest('button[data-e]'); if(b){ i = +b.getAttribute('data-e'); pinta(); } };
+}
+function cierraVideo(){ clearInterval(tVideo); $('#modal').classList.remove('on'); $('#mCuerpo').innerHTML = ''; }
+$('#mCerrar').addEventListener('click', cierraVideo);
+$('#modal').addEventListener('click', function(e){ if(e.target.id === 'modal') cierraVideo(); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cierraVideo(); });
+document.addEventListener('click', function(e){
+  var v = e.target.closest('[data-video]'); if(v){ e.preventDefault(); abreVideo(v.getAttribute('data-video')); return; }
+  var w = e.target.closest('[data-wsp]'); if(w){ abreWsp(); }
+});
+function abreWsp(){
+  medir('whatsapp_clic');
+  var txt = 'Hola, vengo de boticapro.com' + (location.hash.split('?')[0] || '#/') + ' y quiero información de BoticaPro.';
+  var url = 'https://wa.me/51900000000?text=' + encodeURIComponent(txt);
+  $('#mCuerpo').innerHTML = '<div style="background:#fff;padding:28px"><h3>WhatsApp</h3><p class="muted">En producción se abre el chat con este mensaje (incluye la página de origen):</p><div class="card small">'+esc(txt)+'</div><p class="small muted" style="margin-top:10px">'+esc(url)+'</p></div>';
+  $('#modal').classList.add('on');
+}
+$('#wsp').addEventListener('click', abreWsp);
+$('#hamb').addEventListener('click', function(){ $('#menu').classList.toggle('abierto'); });
+
+$('#pieBlog').innerHTML = POSTS.slice(0, 4).map(function(p){ return '<a href="#/blog/'+p.slug+'">'+esc(p.t)+'</a>'; }).join('');
+window.addEventListener('hashchange', function(){ capturaOrigen(); ruta(); });
+ruta();
+})();
+</script>
+</body>
+</html>

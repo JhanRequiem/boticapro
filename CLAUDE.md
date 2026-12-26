@@ -1,0 +1,56 @@
+# BoticaPro — contexto para Claude
+
+SaaS para boticas y farmacias del Perú: punto de venta, inventario por lote y cumplimiento sanitario (DIGEMID, SUNAT). Multi-tenant: cada cuenta es una empresa (RUC) con una o varias sedes.
+
+## Dónde está cada cosa
+- `docs/04-reglas-de-negocio.md`: **fuente de verdad del comportamiento** (IDs `RN-…`). Léela antes de tocar inventario, venta, caja, dispensación o cumplimiento.
+- `tests/criterios-de-aceptacion.md`: criterios `CA-…` (app) y `CS-…` (sitio). Cada uno es una prueba automatizada.
+- `db/schema.sql`: modelo y garantías de la base (RLS, triggers). `db/pruebas_garantias.sql` las prueba.
+- `docs/02-arquitectura.md` (stack, contexto de tenant, flujo de cobro) · `docs/05-permisos…` · `docs/07-integraciones.md` · `docs/11-sitio-publico…`.
+- `prototipo/index.html` (app) y `prototipo-sitio/index.html` (sitio): especificación visual. **No copiar su código**: es JavaScript en memoria para demostrar.
+- `docs/10-decisiones.md`: lo decidido y lo abierto. Si una tarea depende de una decisión abierta (D-xx), **detente y pregunta**.
+
+## Reglas que no se negocian en ninguna tarea
+
+**Dominio**
+1. Toda consulta de operación lleva tenant **y** sede. La base lo impone con RLS: nunca te conectes con un rol que tenga `BYPASSRLS`, nunca uses `SET` (solo `SET LOCAL` dentro de la transacción).
+2. El stock vive en el **lote**. Nunca hagas `UPDATE lote SET stock`: inserta un `movimiento_inventario` y el trigger actualiza el lote.
+3. Salida **siempre FEFO** con `app.fefo_asignar()` dentro de la transacción del cobro. No reimplementes FEFO en el cliente ni en la API.
+4. Lote vencido (`vencimiento < hoy en Lima`) bloqueado para venta. El día del vencimiento todavía se vende.
+5. Costo de la venta = costo del lote que salió (`comprobante_item_lote`).
+6. Ningún reporte guarda agregados propios: todo se deriva de comprobantes, pagos y movimientos.
+7. Datos de paciente (recetas, tratamientos, dispensaciones): solo QF y DT, enmascarados para los demás **desde el servidor**, y cada lectura escribe bitácora.
+8. Fracciones en unidad mínima: vender un blíster de 10 descuenta 10.
+9. Controlados: la dispensación (libro, correlativo) se registra **al cobrar**, en la misma transacción.
+10. Prohibidos, listado de genéricos, afectación de IGV, listas de controlados y códigos OPPF son **datos del catálogo maestro**, nunca constantes en el código.
+
+**Plataforma**
+11. La consola del proveedor es otra aplicación, otro dominio, otro rol de base de datos. Ningún token cruza.
+12. El número de tarjeta nunca pasa por el servidor: token de la pasarela + últimos 4.
+13. Soporte: motivo escrito, autorización de la botica, datos de paciente enmascarados, sin edición; bitácora al entrar y al salir.
+14. Nada se borra (`DELETE` revocado): se anula, se revierte con su documento o se desactiva.
+
+## Convenciones
+- Español en el dominio (`producto`, `lote`, `comprobante`, `dispensacion`); inglés solo en lo técnico del framework. No mezclar dentro de una entidad.
+- Montos `numeric(12,2)`, costos unitarios `numeric(14,6)`; en TypeScript como decimal, **nunca `number` para dinero**.
+- Fechas de vencimiento como `date`. «Hoy» = `app.hoy_lima()` / zona `America/Lima`, nunca UTC.
+- Toda operación que cambia stock escribe su movimiento en la misma transacción.
+- Los permisos se aplican en el servidor (guard + serializador). Ocultar en el cliente no cuenta.
+- Errores de dominio con código estable: `STOCK_INSUFICIENTE`, `LOTE_VENCIDO`, `PRODUCTO_PROHIBIDO`, `RECETA_VENCIDA`, `TURNO_CERRADO`, `PERMISO_<nombre>`, `LIMITE_PLAN`.
+
+## Cómo trabajar una tarea
+1. Lee la tarea (`tareas/backlog.md`) y las reglas `RN-…` que cita, en el documento, no de memoria.
+2. Escribe primero la prueba del criterio (`it('CA-xx …')`) contra PostgreSQL con `db/datos_de_prueba.sql`. Debe fallar.
+3. Implementa lo mínimo para que pase. **Una regla por tarea.**
+4. Verifica: la prueba pasa, `db/pruebas_garantias.sql` sigue 28/28, y revisaste la salida **contra la regla**, no contra la impresión.
+
+## Definición de terminado
+Cumple sus criterios con prueba automatizada · respeta tenant y sede · permisos en el servidor · escribe sus movimientos y asientos de bitácora · funciona con el juego de datos difícil. No cuenta si la validación vive solo en el navegador.
+
+## Qué no se construye
+Respaldo/restauración desde la interfaz · servidor local o configuración de red · búsqueda por acción terapéutica o síntoma (sería software sanitario) · puntos acumulables · app móvil nativa · emisión de los comprobantes de la suscripción.
+
+## Comandos
+<!-- Completar en la tarea 0 cuando exista el repositorio -->
+- Base de pruebas: `psql -f db/schema.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
+- Pruebas: `pnpm test` · Lint: `pnpm lint` · Tipos: `pnpm typecheck`
