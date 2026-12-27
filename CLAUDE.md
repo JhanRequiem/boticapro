@@ -5,7 +5,7 @@ SaaS para boticas y farmacias del Perú: punto de venta, inventario por lote y c
 ## Dónde está cada cosa
 - `docs/04-reglas-de-negocio.md`: **fuente de verdad del comportamiento** (IDs `RN-…`). Léela antes de tocar inventario, venta, caja, dispensación o cumplimiento.
 - `tests/criterios-de-aceptacion.md`: criterios `CA-…` (app) y `CS-…` (sitio). Cada uno es una prueba automatizada.
-- `db/schema.sql`: modelo y garantías de la base (RLS, triggers). `db/pruebas_garantias.sql` las prueba.
+- `db/schema.sql`: modelo y garantías de la base (RLS, triggers). `db/pruebas_garantias.sql` las prueba. El esquema es la migración 0001 y ya no se edita: cada cambio va en un archivo nuevo de `db/migraciones/`.
 - `docs/02-arquitectura.md` (stack, contexto de tenant, flujo de cobro) · `docs/05-permisos…` · `docs/07-integraciones.md` · `docs/11-sitio-publico…`.
 - `prototipo/index.html` (app) y `prototipo-sitio/index.html` (sitio): especificación visual. **No copiar su código**: es JavaScript en memoria para demostrar.
 - `docs/10-decisiones.md`: lo decidido y lo abierto. Si una tarea depende de una decisión abierta (D-xx), **detente y pregunta**.
@@ -51,8 +51,8 @@ Cumple sus criterios con prueba automatizada · respeta tenant y sede · permiso
 Respaldo/restauración desde la interfaz · servidor local o configuración de red · búsqueda por acción terapéutica o síntoma (sería software sanitario) · puntos acumulables · app móvil nativa · emisión de los comprobantes de la suscripción.
 
 ## Comandos
-- Requisitos: Node 26 y pnpm 12. Instalar: `pnpm install`
-- Base de pruebas: `psql -f db/schema.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
+- Requisitos: Node 26, pnpm 12 y Docker encendido (las pruebas levantan un PostgreSQL 16 desechable). Instalar: `pnpm install`
+- Garantías de la base (28/28): `pnpm test garantias` · A mano: `psql -f db/schema.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
 - Pruebas: `pnpm test` · Lint: `pnpm lint` · Tipos: `pnpm typecheck` · Compilar: `pnpm build` · Formato: `pnpm format`
 - API: `pnpm build && pnpm --filter @boticapro/api start` · Botica: `pnpm --filter @boticapro/web dev` · Consola: `pnpm --filter @boticapro/consola dev`
 - TypeScript se queda en 6.0 hasta que `typescript-eslint` admita la 7.
