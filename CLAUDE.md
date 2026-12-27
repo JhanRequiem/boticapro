@@ -51,6 +51,8 @@ Cumple sus criterios con prueba automatizada · respeta tenant y sede · permiso
 Respaldo/restauración desde la interfaz · servidor local o configuración de red · búsqueda por acción terapéutica o síntoma (sería software sanitario) · puntos acumulables · app móvil nativa · emisión de los comprobantes de la suscripción.
 
 ## Comandos
-<!-- Completar en la tarea 0 cuando exista el repositorio -->
+- Requisitos: Node 26 y pnpm 12. Instalar: `pnpm install`
 - Base de pruebas: `psql -f db/schema.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
-- Pruebas: `pnpm test` · Lint: `pnpm lint` · Tipos: `pnpm typecheck`
+- Pruebas: `pnpm test` · Lint: `pnpm lint` · Tipos: `pnpm typecheck` · Compilar: `pnpm build` · Formato: `pnpm format`
+- API: `pnpm build && pnpm --filter @boticapro/api start` · Botica: `pnpm --filter @boticapro/web dev` · Consola: `pnpm --filter @boticapro/consola dev`
+- TypeScript se queda en 6.0 hasta que `typescript-eslint` admita la 7.

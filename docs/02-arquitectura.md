@@ -1,6 +1,6 @@
 # 02 · Arquitectura
 
-> **Estado:** propuesta. El stack (§2) es una recomendación; confirmarlo es la decisión D-00 en [`10-decisiones.md`](10-decisiones.md). Lo que **no** es negociable, cambie el stack o no, son los principios de §1: están probados en [`db/schema.sql`](../db/schema.sql).
+> **Estado:** stack confirmado (D-00 en [`10-decisiones.md`](10-decisiones.md)). Lo que **no** es negociable, cambie el stack o no, son los principios de §1: están probados en [`db/schema.sql`](../db/schema.sql).
 
 ## 1. Principios
 
@@ -12,17 +12,17 @@
 6. **Dos aplicaciones, dos sesiones.** La app de la botica y la consola del proveedor no comparten dominio, sesión, token ni rol de base de datos.
 7. **El catálogo maestro es dato del proveedor.** Prohibidos, listado de genéricos, afectación de IGV, listas de controlados y códigos OPPF se mantienen una vez y se publican a todas las cuentas. Nunca en el código.
 
-## 2. Stack propuesto
+## 2. Stack
 
-| Capa | Propuesta | Por qué |
+| Capa | Elección | Por qué |
 |---|---|---|
 | Lenguaje | TypeScript en todo el monorepo (pnpm workspaces) | Tipos compartidos entre API y front; Claude lo maneja bien. |
-| API | Node 22 + NestJS | Guards e interceptores encajan con permisos por rol y contexto de tenant. |
+| API | Node 26 + NestJS | Guards e interceptores encajan con permisos por rol y contexto de tenant. |
 | Acceso a datos | Kysely (SQL tipado) + `pg` | SQL explícito: RLS, `SET LOCAL`, `FOR UPDATE` y funciones de la base sin pelear con un ORM. |
 | Migraciones | SQL plano numerado (`db/migraciones/0001_…sql`) | Triggers y políticas se leen y revisan tal cual. La 0001 parte de `db/schema.sql`. |
 | Base de datos | PostgreSQL 16 administrado | RLS, triggers, `security_invoker`. |
 | Colas y tareas | pg-boss (sobre PostgreSQL) | Envío a SUNAT, reintentos, reportes del mes, avisos. Sin otra infraestructura. |
-| Front botica | React 18 + Vite + TanStack Query + React Router | Ver decisión D-01 (fuera de línea), que puede cambiarlo a PWA con cola local. |
+| Front botica | React 19 + Vite + TanStack Query + React Router | En línea con tolerancia a cortes de minutos: cola de reintento y aviso (D-01). |
 | Front consola | App React separada, otro dominio | Principio 6. |
 | Estilos | Tokens del prototipo (colores, tipografía Plus Jakarta Sans, radios) | El prototipo es la especificación visual. |
 | Pruebas | Vitest; integración contra PostgreSQL efímero (Testcontainers o `docker compose`) | RLS y triggers no se prueban con mocks. |

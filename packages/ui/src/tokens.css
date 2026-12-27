@@ -1,0 +1,23 @@
+/* Tokens tomados de prototipo/index.html, que es la especificación visual. */
+:root {
+  --navy: #0b3a72;
+  --navy-900: #071f3d;
+  --teal: #10a2a2;
+  --teal-600: #0d8a8a;
+  --teal-50: #e6f7f7;
+  --ink: #16202e;
+  --muted: #5a6879;
+  --line: #e2e8f0;
+  --bg: #f4f7fb;
+  --card: #fff;
+  --ok: #128a5a;
+  --ok-bg: #e7f6ef;
+  --warn: #b7791f;
+  --warn-bg: #fdf3e2;
+  --bad: #c0392b;
+  --bad-bg: #fdeceb;
+  --r: 12px;
+  --shadow: 0 1px 2px rgba(7, 31, 61, 0.06), 0 6px 18px rgba(7, 31, 61, 0.07);
+  --font:
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
