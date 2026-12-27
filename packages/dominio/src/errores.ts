@@ -6,6 +6,12 @@ export type CodigoError =
   | 'RECETA_VENCIDA'
   | 'TURNO_CERRADO'
   | 'LIMITE_PLAN'
+  | 'CREDENCIALES_INVALIDAS'
+  | 'INGRESO_BLOQUEADO'
+  | 'EMPRESA_REQUERIDA'
+  | 'SESION_REQUERIDA'
+  | 'SEDE_REQUERIDA'
+  | 'ORIGEN_NO_PERMITIDO'
   | `PERMISO_${string}`;
 
 export class ErrorDominio extends Error {

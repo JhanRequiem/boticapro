@@ -9,7 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { from, lastValueFrom, type Observable } from 'rxjs';
 import { BaseDatos } from './base-datos.js';
-import { SIN_CONTEXTO, type PeticionConContexto } from './contexto.js';
+import { SIN_CONTEXTO, SIN_SEDE, type PeticionConContexto } from './contexto.js';
 
 /**
  * Envuelve cada petición en una transacción con su contexto (RN-PLA-01). La respuesta
@@ -23,11 +23,12 @@ export class ContextoInterceptor implements NestInterceptor {
   ) {}
 
   intercept(ejecucion: ExecutionContext, siguiente: CallHandler): Observable<unknown> {
-    const sinContexto = this.reflector.getAllAndOverride<boolean | undefined>(SIN_CONTEXTO, [
-      ejecucion.getHandler(),
-      ejecucion.getClass(),
-    ]);
-    if (sinContexto) return siguiente.handle();
+    const destinos = [ejecucion.getHandler(), ejecucion.getClass()];
+    if (
+      this.reflector.getAllAndOverride<boolean | undefined>(SIN_CONTEXTO, destinos) ||
+      this.reflector.getAllAndOverride<boolean | undefined>(SIN_SEDE, destinos)
+    )
+      return siguiente.handle();
 
     const { contexto } = ejecucion.switchToHttp().getRequest<PeticionConContexto>();
     if (!contexto?.tenantId || !contexto.sedeId || !contexto.usuarioId) {

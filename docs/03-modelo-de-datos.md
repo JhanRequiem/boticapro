@@ -16,6 +16,8 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 - **empresa**: el tenant. Un contribuyente con RUC.
 - **sede**: un establecimiento farmacéutico, con código de anexo SUNAT y umbral de aviso de vencimiento (30/60/90 días).
 - **usuario** y **usuario_sede**: una persona, un rol, y las sedes donde trabaja. QF y DT exigen colegiatura.
+- **sesion**: quién está dentro y en qué sede. Dura 12 horas; guarda la huella de la cookie, no la cookie. La sede activa es siempre una de `usuario_sede`.
+- **intento_ingreso**: fallos seguidos por correo y hasta cuándo espera. La API no lee ni escribe estas dos tablas: llama a las funciones `app.sesion_…` (migración 0002).
 
 ### Catálogo de la botica
 - **producto**: lo que vende la botica, normalmente vinculado a un `producto_maestro`. Los datos regulatorios se leen del maestro.

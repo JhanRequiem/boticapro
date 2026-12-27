@@ -60,7 +60,7 @@
 
 ## 4. Contexto de tenant y sede
 
-Cada petición autenticada trae: usuario, tenant, rol y **sede activa** (elegida en la cabecera, validada contra `usuario_sede`). Un interceptor abre la transacción y ejecuta:
+Cada petición autenticada trae: usuario, tenant, rol y **sede activa** (elegida en la cabecera de la pantalla, guardada en la sesión y validada contra `usuario_sede` en cada petición). Un interceptor abre la transacción y ejecuta:
 
 ```sql
 SET LOCAL app.tenant_id  = $1;

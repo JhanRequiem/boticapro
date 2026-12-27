@@ -10,7 +10,6 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { sql } from 'kysely';
@@ -24,6 +23,7 @@ import {
 } from '../pruebas/base-efimera.js';
 import { BaseDatos, URL_BASE_DATOS } from './base-datos.js';
 import { SinContexto, type Contexto, type PeticionConContexto } from './contexto.js';
+import { SesionGuard } from './sesion.guard.js';
 
 const SAN_MARTIN_CENTRAL: Contexto = {
   tenantId: '10000000-0000-0000-0000-000000000001',
@@ -40,7 +40,7 @@ const VIDA_SANA: Contexto = {
   usuarioId: '30000000-0000-0000-0000-000000000009',
 };
 
-/** Ocupa el lugar del guard de sesión (F0-04): toma el contexto de una cabecera de prueba. */
+/** Ocupa el lugar del guard de sesión: toma el contexto de una cabecera de prueba. */
 @Injectable()
 class SesionDePrueba implements CanActivate {
   canActivate(ejecucion: ExecutionContext): boolean {
@@ -104,10 +104,11 @@ async function crearApp(urlBase: string): Promise<INestApplication> {
   const modulo = await Test.createTestingModule({
     imports: [AppModule],
     controllers: [PruebaController],
-    providers: [{ provide: APP_GUARD, useClass: SesionDePrueba }],
   })
     .overrideProvider(URL_BASE_DATOS)
     .useValue(urlBase)
+    .overrideProvider(SesionGuard)
+    .useClass(SesionDePrueba)
     .compile();
   return modulo.createNestApplication({ logger: false });
 }
