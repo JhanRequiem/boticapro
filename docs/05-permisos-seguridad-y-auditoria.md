@@ -30,8 +30,10 @@ Además, el **plan** de la cuenta cierra módulos (ver `consola.plan.modulos`). 
 | `lectura_consolidada` (varias sedes) | | | | | ✓ | |
 
 **Cómo se aplica:**
-- Un guard por endpoint exige el permiso; sin él, 403 con el código del permiso.
+- Un guard por endpoint exige el permiso (`@Exige('costos')`); sin él, 403 con el código del permiso (`PERMISO_COSTOS`). La tabla de arriba vive en `apps/api/src/plataforma/permisos.ts`.
 - Los serializadores de respuesta reciben el rol y **omiten** los campos de costo si no hay `costos`, y **enmascaran** los de paciente si no hay `paciente`. Pruebas CA-12 y CA-13 verifican el JSON, no la pantalla.
+- El filtro es automático en toda respuesta JSON y decide por el **nombre del campo** (`apps/api/src/plataforma/serializar.ts`). Por eso los nombres importan: los costos llevan `costo`, `margen`, `valorizado`, `utilidad`, `ganancia`, `rentabilidad` o `credito`; los datos de paciente, `paciente`, `diagnostico`, `adquiriente` o `tratamiento`; y una ficha de cliente siempre incluye `numero_documento`, que es lo que hace enmascarar también `nombre` y `telefono`.
+- El nombre del cliente impreso en un comprobante (`cliente_nombre`) no se enmascara: no es una ficha y el cajero entrega la boleta.
 - La sesión de soporte calcula los permisos como `rol_origen ∧ ¬{dispensar, paciente, editar_inventario}`.
 
 ## 3. Datos personales y de salud (Ley 29733)

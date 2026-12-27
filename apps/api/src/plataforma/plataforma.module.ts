@@ -2,6 +2,8 @@ import { Global, Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { BaseDatos, URL_BASE_DATOS } from './base-datos.js';
 import { ContextoInterceptor } from './contexto.interceptor.js';
+import { PermisoGuard } from './permiso.guard.js';
+import { SerializadorInterceptor } from './serializador.interceptor.js';
 import { SesionController } from './sesion.controller.js';
 import { SesionGuard } from './sesion.guard.js';
 import { Sesiones } from './sesiones.js';
@@ -23,7 +25,10 @@ import { Sesiones } from './sesiones.js';
     Sesiones,
     SesionGuard,
     { provide: APP_GUARD, useExisting: SesionGuard },
+    // Después del de sesión: necesita saber el rol.
+    { provide: APP_GUARD, useClass: PermisoGuard },
     { provide: APP_INTERCEPTOR, useClass: ContextoInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: SerializadorInterceptor },
   ],
   exports: [BaseDatos],
 })
