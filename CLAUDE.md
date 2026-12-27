@@ -13,7 +13,7 @@ SaaS para boticas y farmacias del Perú: punto de venta, inventario por lote y c
 ## Reglas que no se negocian en ninguna tarea
 
 **Dominio**
-1. Toda consulta de operación lleva tenant **y** sede. La base lo impone con RLS: nunca te conectes con un rol que tenga `BYPASSRLS`, nunca uses `SET` (solo `SET LOCAL` dentro de la transacción).
+1. Toda consulta de operación lleva tenant **y** sede. La base lo impone con RLS: nunca te conectes con un rol que tenga `BYPASSRLS`, nunca uses `SET` (solo `SET LOCAL` dentro de la transacción). En la API, consulta siempre con `BaseDatos.tx` (`apps/api/src/plataforma/`): el interceptor ya abrió la transacción con su contexto.
 2. El stock vive en el **lote**. Nunca hagas `UPDATE lote SET stock`: inserta un `movimiento_inventario` y el trigger actualiza el lote.
 3. Salida **siempre FEFO** con `app.fefo_asignar()` dentro de la transacción del cobro. No reimplementes FEFO en el cliente ni en la API.
 4. Lote vencido (`vencimiento < hoy en Lima`) bloqueado para venta. El día del vencimiento todavía se vende.
@@ -54,5 +54,5 @@ Respaldo/restauración desde la interfaz · servidor local o configuración de r
 - Requisitos: Node 26, pnpm 12 y Docker encendido (las pruebas levantan un PostgreSQL 16 desechable). Instalar: `pnpm install`
 - Garantías de la base (28/28): `pnpm test garantias` · A mano: `psql -f db/schema.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
 - Pruebas: `pnpm test` · Lint: `pnpm lint` · Tipos: `pnpm typecheck` · Compilar: `pnpm build` · Formato: `pnpm format`
-- API: `pnpm build && pnpm --filter @boticapro/api start` · Botica: `pnpm --filter @boticapro/web dev` · Consola: `pnpm --filter @boticapro/consola dev`
+- API: `pnpm build && DATABASE_URL=postgres://boticapro_app:<clave>@localhost/boticapro_dev pnpm --filter @boticapro/api start` (rol y clave: `db/LEEME.md`) · Botica: `pnpm --filter @boticapro/web dev` · Consola: `pnpm --filter @boticapro/consola dev`
 - TypeScript se queda en 6.0 hasta que `typescript-eslint` admita la 7.

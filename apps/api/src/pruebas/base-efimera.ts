@@ -46,3 +46,40 @@ export async function ejecutarSql(
   if (exitCode !== 0) throw new Error(`Falló db/${archivo}:\n${output}`);
   return output;
 }
+
+/** Dirección para conectarse como la API: con el rol `boticapro_app`, sin BYPASSRLS. */
+export async function urlDeLaApi(base: StartedPostgreSqlContainer): Promise<string> {
+  await ejecutarOrden(base, "ALTER ROLE boticapro_app LOGIN PASSWORD 'prueba'");
+  return urlConRol(base, 'boticapro_app');
+}
+
+/** Dirección de la base con otro rol, cuya clave debe ser `prueba`. */
+export function urlConRol(base: StartedPostgreSqlContainer, rol: string): string {
+  const url = new URL(base.getConnectionUri());
+  url.username = rol;
+  url.password = 'prueba';
+  return url.href;
+}
+
+/** Ejecuta una orden SQL como superusuario, sin RLS: solo para preparar o comprobar. */
+export async function ejecutarOrden(
+  base: StartedPostgreSqlContainer,
+  orden: string,
+): Promise<string> {
+  const { exitCode, output } = await base.exec([
+    'psql',
+    '-X',
+    '-A',
+    '-t',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-U',
+    base.getUsername(),
+    '-d',
+    base.getDatabase(),
+    '-c',
+    orden,
+  ]);
+  if (exitCode !== 0) throw new Error(`Falló la orden SQL:\n${output}`);
+  return output.trim();
+}

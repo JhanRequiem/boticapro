@@ -22,6 +22,7 @@ psql -d boticapro_dev -f pruebas_garantias.sql 2>&1 | grep RESULTADO
 Resultado esperado: 28 líneas `RESULTADO|PASS|…`. Validado en PostgreSQL 16.
 
 ## Lo importante
-- La API se conecta con un rol **sin** `BYPASSRLS` y que no es dueño de las tablas (`boticapro_app`). Si te conectas como superusuario, RLS no aplica y las pruebas de aislamiento no prueban nada.
+- La API se conecta con un rol **sin** `BYPASSRLS` y que no es dueño de las tablas (`boticapro_app`). Si te conectas como superusuario, RLS no aplica y las pruebas de aislamiento no prueban nada. La API lo comprueba al arrancar y se detiene si el rol es superusuario, tiene `BYPASSRLS` o es dueño de las tablas.
+- El rol nace sin acceso. Para que la API entre, una sola vez como administrador: `ALTER ROLE boticapro_app LOGIN PASSWORD '<clave>'`. La clave va en `DATABASE_URL`, nunca en el repositorio.
 - Contexto por transacción con `SET LOCAL app.tenant_id`, `app.sede_id`, `app.usuario_id` (y `app.sedes_ids` solo para lectura consolidada).
 - El stock se mueve solo insertando en `app.movimiento_inventario`.

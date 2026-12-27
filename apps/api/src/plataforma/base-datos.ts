@@ -1,0 +1,80 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationShutdown,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
+import { Pool } from 'pg';
+import type { Contexto } from './contexto.js';
+
+export const URL_BASE_DATOS = Symbol('URL_BASE_DATOS');
+
+/** Tablas con tipos. Cada tarea agrega aquí las que usa. */
+export type Esquema = unknown;
+
+/**
+ * Única puerta a la base (RN-PLA-01). No ofrece ninguna forma de consultar fuera
+ * de una transacción con tenant, sede y usuario fijados.
+ */
+@Injectable()
+export class BaseDatos implements OnModuleInit, OnApplicationShutdown {
+  private readonly pool: Pool;
+  private readonly kysely: Kysely<Esquema>;
+  private readonly transaccionActual = new AsyncLocalStorage<Transaction<Esquema>>();
+
+  constructor(@Inject(URL_BASE_DATOS) url: string) {
+    this.pool = new Pool({ connectionString: url });
+    // Sin este aviso, un corte de la base con conexiones libres tumbaría la API.
+    this.pool.on('error', (error) => new Logger(BaseDatos.name).error(error.message));
+    this.kysely = new Kysely<Esquema>({ dialect: new PostgresDialect({ pool: this.pool }) });
+  }
+
+  /** La transacción de la petición en curso. Fuera de `enContexto`, falla. */
+  get tx(): Transaction<Esquema> {
+    const tx = this.transaccionActual.getStore();
+    if (!tx) throw new Error('Consulta sin contexto de tenant y sede (RN-PLA-01)');
+    return tx;
+  }
+
+  /**
+   * Abre una transacción con el contexto fijado y ejecuta el trabajo dentro. Si el
+   * trabajo falla, se deshace todo. Las peticiones pasan por aquí con el interceptor;
+   * las tareas en segundo plano lo llaman con el tenant y la sede de su trabajo.
+   */
+  enContexto<T>(contexto: Contexto, trabajo: () => Promise<T>): Promise<T> {
+    return this.kysely.transaction().execute(async (tx) => {
+      // set_config(…, true) es SET LOCAL, que no admite parámetros.
+      await sql`
+        SELECT set_config('app.tenant_id', ${contexto.tenantId}, true),
+               set_config('app.sede_id', ${contexto.sedeId}, true),
+               set_config('app.usuario_id', ${contexto.usuarioId}, true)
+      `.execute(tx);
+      return this.transaccionActual.run(tx, trabajo);
+    });
+  }
+
+  /** La API no arranca si su rol de base puede saltarse el aislamiento. */
+  async onModuleInit(): Promise<void> {
+    const { rows } = await sql<{ salta_rls: boolean; es_duenio: boolean }>`
+      SELECT EXISTS (SELECT 1 FROM pg_roles r
+                      WHERE (r.rolsuper OR r.rolbypassrls)
+                        AND pg_has_role(current_user, r.oid, 'MEMBER')) AS salta_rls,
+             EXISTS (SELECT 1 FROM pg_class c
+                      WHERE c.relnamespace = 'app'::regnamespace
+                        AND pg_has_role(current_user, c.relowner, 'MEMBER')) AS es_duenio
+    `.execute(this.kysely);
+    if (rows[0]?.salta_rls !== false) {
+      throw new Error('El rol de la base es superusuario o tiene BYPASSRLS. Usa boticapro_app.');
+    }
+    if (rows[0].es_duenio) {
+      throw new Error('El rol de la base es dueño de las tablas. Usa boticapro_app.');
+    }
+  }
+
+  onApplicationShutdown(): Promise<void> {
+    return this.kysely.destroy();
+  }
+}
