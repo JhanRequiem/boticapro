@@ -68,3 +68,5 @@ La pasarela tokeniza la tarjeta en el navegador. El servidor guarda token, marca
 ## 7. Bitácora: qué se registra
 
 Acceso a datos de paciente · nota de crédito · ajuste de inventario · canje y baja · cambio de precio · alta, cambio de rol y desactivación de usuarios · cierre de turno con diferencia · acceso de soporte (inicio y fin) · cambio de plan · exportación de datos.
+
+**Cómo se escribe:** con el servicio `Bitacora` (`apps/api/src/plataforma/bitacora.ts`), dentro de la transacción de la petición. Si el asiento no se guarda, la operación falla y los datos no salen. Empresa, sede y usuario se toman de la sesión. El rol de la API no puede editar ni borrar asientos.

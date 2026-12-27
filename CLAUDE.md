@@ -36,6 +36,7 @@ SaaS para boticas y farmacias del Perú: punto de venta, inventario por lote y c
 - Fechas de vencimiento como `date`. «Hoy» = `app.hoy_lima()` / zona `America/Lima`, nunca UTC.
 - Toda operación que cambia stock escribe su movimiento en la misma transacción.
 - Los permisos se aplican en el servidor (guard + serializador). Ocultar en el cliente no cuenta. Ruta con permiso: `@Exige('<permiso>')`. Costos y paciente se filtran solos por el nombre del campo: usa los nombres de doc 05 §2.
+- Bitácora: `Bitacora.registrar` (`apps/api/src/plataforma/bitacora.ts`) en la misma petición que lee o cambia. Toda ruta que entrega datos de paciente sin máscara la llama con `ver_paciente`. En `detalle` nunca van datos del paciente.
 - Errores de dominio con código estable: `STOCK_INSUFICIENTE`, `LOTE_VENCIDO`, `PRODUCTO_PROHIBIDO`, `RECETA_VENCIDA`, `TURNO_CERRADO`, `PERMISO_<nombre>`, `LIMITE_PLAN`. Lista completa: `packages/dominio/src/errores.ts`.
 
 ## Cómo trabajar una tarea
