@@ -20,6 +20,8 @@
 --   Dos sedes con stock distinto del mismo producto   Paracetamol genérico (900 / 340)
 --   Lote sin fecha de vencimiento                     Ítem de recepción en revisión (Ibuprofeno G-5590)
 --   Primer lote con menos unidades que una caja       Paracetamol genérico norte: N-50 (50 u) + N-3102 (290 u)
+--   Usuario desactivado (no entra)                    Elena Torres
+--   Usuario con una sola de las dos sedes             Nadia Quispe (solo Norte)
 -- =============================================================================
 
 -- Fechas relativas a hoy en Lima, para que el juego no envejezca.
@@ -73,16 +75,26 @@ INSERT INTO app.sede (id, tenant_id, nombre, direccion, codigo_anexo_sunat) VALU
  ('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','Sucursal Norte','Los Olivos','0001'),
  ('20000000-0000-0000-0000-000000000009','10000000-0000-0000-0000-000000000002','Vida Sana Comas','Comas','0000');
 
+-- Todos entran con la clave de prueba «Clave-de-prueba-1» (hash argon2id). Nunca en producción.
+\set hash_prueba '$argon2id$v=19$m=19456,t=2,p=1$9pHGU07+fotUSe885FEsAg$oaNBTk+q+B+xds0cX7Huk0ss3q4FTSCqqktuhrDJteY'
 INSERT INTO app.usuario (id, tenant_id, nombre, documento, email, hash_clave, rol, colegiatura) VALUES
- ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Luis Ramos','45678901','luis@sanmartin.pe','x','cajero',NULL),
- ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','QF. Diego Ponce','41112223','diego@sanmartin.pe','x','quimico_farmaceutico','CQFP 20481'),
- ('30000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000001','QF. Rosa Mendoza','40001112','rosa@sanmartin.pe','x','director_tecnico','CQFP 12345'),
- ('30000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000001','Carla Ibáñez','43334445','carla@sanmartin.pe','x','administrador',NULL),
- ('30000000-0000-0000-0000-000000000005','10000000-0000-0000-0000-000000000001','Jorge Salazar','08887776','jorge@sanmartin.pe','x','dueno',NULL),
- ('30000000-0000-0000-0000-000000000009','10000000-0000-0000-0000-000000000002','Martín Salcedo','40404040','martin@vidasana.pe','x','dueno',NULL);
+ ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Luis Ramos','45678901','luis@sanmartin.pe',:'hash_prueba','cajero',NULL),
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','QF. Diego Ponce','41112223','diego@sanmartin.pe',:'hash_prueba','quimico_farmaceutico','CQFP 20481'),
+ ('30000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000001','QF. Rosa Mendoza','40001112','rosa@sanmartin.pe',:'hash_prueba','director_tecnico','CQFP 12345'),
+ ('30000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000001','Carla Ibáñez','43334445','carla@sanmartin.pe',:'hash_prueba','administrador',NULL),
+ ('30000000-0000-0000-0000-000000000005','10000000-0000-0000-0000-000000000001','Jorge Salazar','08887776','jorge@sanmartin.pe',:'hash_prueba','dueno',NULL),
+ ('30000000-0000-0000-0000-000000000009','10000000-0000-0000-0000-000000000002','Martín Salcedo','40404040','martin@vidasana.pe',:'hash_prueba','dueno',NULL);
 
 INSERT INTO app.usuario_sede (tenant_id, usuario_id, sede_id)
 SELECT u.tenant_id, u.id, s.id FROM app.usuario u JOIN app.sede s ON s.tenant_id = u.tenant_id;
+
+-- Después del reparto de sedes: Nadia solo trabaja en Norte; Elena ya no trabaja aquí.
+INSERT INTO app.usuario (id, tenant_id, nombre, documento, email, hash_clave, rol, activo, desactivado_en) VALUES
+ ('30000000-0000-0000-0000-000000000006','10000000-0000-0000-0000-000000000001','Nadia Quispe','47776665','nadia@sanmartin.pe',:'hash_prueba','cajero',true,NULL),
+ ('30000000-0000-0000-0000-000000000007','10000000-0000-0000-0000-000000000001','Elena Torres','46665554','elena@sanmartin.pe',:'hash_prueba','cajero',false,now());
+INSERT INTO app.usuario_sede (tenant_id, usuario_id, sede_id) VALUES
+ ('10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000002'),
+ ('10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000001');
 
 -- ---------------------------------------------------------------- productos de la botica
 INSERT INTO app.producto (id, tenant_id, producto_maestro_id, nombre)

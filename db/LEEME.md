@@ -15,7 +15,8 @@ A mano:
 
 ```bash
 createdb boticapro_dev
-psql -d boticapro_dev -f schema.sql -f datos_de_prueba.sql
+for m in migraciones/*.sql; do psql -d boticapro_dev -v ON_ERROR_STOP=1 -1 -f "$m"; done
+psql -d boticapro_dev -f datos_de_prueba.sql
 psql -d boticapro_dev -f pruebas_garantias.sql 2>&1 | grep RESULTADO
 ```
 
@@ -24,5 +25,7 @@ Resultado esperado: 28 líneas `RESULTADO|PASS|…`. Validado en PostgreSQL 16.
 ## Lo importante
 - La API se conecta con un rol **sin** `BYPASSRLS` y que no es dueño de las tablas (`boticapro_app`). Si te conectas como superusuario, RLS no aplica y las pruebas de aislamiento no prueban nada. La API lo comprueba al arrancar y se detiene si el rol es superusuario, tiene `BYPASSRLS` o es dueño de las tablas.
 - El rol nace sin acceso. Para que la API entre, una sola vez como administrador: `ALTER ROLE boticapro_app LOGIN PASSWORD '<clave>'`. La clave va en `DATABASE_URL`, nunca en el repositorio.
+- Las sesiones se leen con las funciones `app.sesion_…`, que corren con el rol `boticapro_sesion` (sin conexión propia, sin `BYPASSRLS`). La migración 0002 no necesita superusuario: basta el dueño de las tablas con `CREATEROLE`.
+- Los usuarios de prueba entran con la clave `Clave-de-prueba-1`. Nunca cargues `datos_de_prueba.sql` en producción.
 - Contexto por transacción con `SET LOCAL app.tenant_id`, `app.sede_id`, `app.usuario_id` (y `app.sedes_ids` solo para lectura consolidada).
 - El stock se mueve solo insertando en `app.movimiento_inventario`.

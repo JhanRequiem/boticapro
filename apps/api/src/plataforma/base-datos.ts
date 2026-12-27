@@ -6,7 +6,7 @@ import {
   type OnApplicationShutdown,
   type OnModuleInit,
 } from '@nestjs/common';
-import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
+import { Kysely, PostgresDialect, sql, type RawBuilder, type Transaction } from 'kysely';
 import { Pool } from 'pg';
 import type { Contexto } from './contexto.js';
 
@@ -16,7 +16,7 @@ export const URL_BASE_DATOS = Symbol('URL_BASE_DATOS');
 export type Esquema = unknown;
 
 /**
- * Única puerta a la base (RN-PLA-01). No ofrece ninguna forma de consultar fuera
+ * Única puerta a la base (RN-PLA-01). Los datos de la botica solo se consultan dentro
  * de una transacción con tenant, sede y usuario fijados.
  */
 @Injectable()
@@ -54,6 +54,14 @@ export class BaseDatos implements OnModuleInit, OnApplicationShutdown {
       `.execute(tx);
       return this.transaccionActual.run(tx, trabajo);
     });
+  }
+
+  /**
+   * Solo para la sesión, que existe antes de conocer el tenant: llama a las funciones
+   * `app.sesion_…` (migración 0002). Cualquier tabla con RLS falla aquí, sin contexto.
+   */
+  async sinContexto<T>(consulta: RawBuilder<T>): Promise<T[]> {
+    return (await consulta.execute(this.kysely)).rows;
   }
 
   /** La API no arranca si su rol de base puede saltarse el aislamiento. */

@@ -13,6 +13,10 @@ export interface PeticionConContexto {
 }
 
 export const SIN_CONTEXTO = 'sin_contexto';
+export const SIN_SEDE = 'sin_sede';
 
-/** Marca una ruta que no toca datos de la botica. Sin esta marca, se exige contexto. */
+/** Marca una ruta pública, que no toca datos de la botica. Sin esta marca, se exige contexto. */
 export const SinContexto = () => SetMetadata(SIN_CONTEXTO, true);
+
+/** Marca una ruta que exige sesión pero no sede elegida. No puede consultar datos de la botica. */
+export const SinSede = () => SetMetadata(SIN_SEDE, true);
