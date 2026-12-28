@@ -21,7 +21,7 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 
 ### Catálogo de la botica
 - **producto**: lo que vende la botica, normalmente vinculado a un `producto_maestro`. Los datos regulatorios se leen del maestro.
-- **presentacion**: Caja x 100, Blíster x 10, Tableta. Con su **factor** a unidad mínima, código de barras y precio (con IGV si es gravado).
+- **presentacion**: Caja x 100, Blíster x 10, Tableta. Con su **factor** a unidad mínima, código de barras y precio (con IGV si es gravado). Un código de barras identifica una sola presentación activa de la empresa (migración 0003).
 - **producto_sede**: punto de reposición por sede.
 
 ### Inventario

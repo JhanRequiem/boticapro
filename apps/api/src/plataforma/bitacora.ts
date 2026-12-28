@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { BaseDatos } from './base-datos.js';
 
 /** Lo que se registra (doc 05 §7). Cada tarea agrega aquí las acciones que usa. */
-export type Accion = 'ver_paciente';
+export type Accion = 'ver_paciente' | 'cambio_precio';
 
 export interface Asiento {
   accion: Accion;

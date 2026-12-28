@@ -42,6 +42,7 @@
 │   ├── api/                   ← NestJS
 │   │   └── src/
 │   │       ├── plataforma/    ← contexto de tenant, sesión, permisos, plan, bitácora
+│   │       ├── catalogo/      ← productos de la botica, presentaciones, precios, búsqueda
 │   │       ├── inventario/    ← lotes, movimientos, ingreso, conteo, canje, traslado
 │   │       ├── venta/         ← carrito servidor, cobro, comprobante, nota de crédito
 │   │       ├── caja/          ← turnos, arqueo, egresos
