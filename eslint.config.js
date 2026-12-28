@@ -7,6 +7,10 @@ export default defineConfig([
   globalIgnores(['**/dist/', '**/dist-types/', 'prototipo/', 'prototipo-sitio/']),
   js.configs.recommended,
   {
+    files: ['herramientas/**/*.mjs'],
+    languageOptions: { globals: { URL: 'readonly', console: 'readonly', fetch: 'readonly' } },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommended],
   },
