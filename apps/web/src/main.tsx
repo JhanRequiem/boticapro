@@ -1,4 +1,6 @@
 import '@boticapro/ui/tokens.css';
+import '@fontsource-variable/plus-jakarta-sans';
+import './estilos.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

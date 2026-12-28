@@ -38,6 +38,7 @@ Las tareas de una fase dependen de la anterior salvo que se indique. Las marcada
 | F1-14 | Nota de crédito al mismo lote con motivo, detalle y usuario. | RN-VEN-08 | CA-06, CA-31. | venta de CA-01 |
 | F1-15 [D-03] | Adaptador PSE/OSE: envío asíncrono, estados, reintentos (adaptador falso para pruebas). | doc 07 | Comprobante pasa a `aceptado` con el falso; un rechazo queda visible. | — |
 | F1-16 | Ticket 80 mm y consulta de DNI/RUC (adaptador). | RN-CLI-03 | DNI de 7 dígitos rechazado. | padrón falso |
+| F1-17a | Pantalla de inicio de sesión: correo y clave, empresa si hay más de una, sede y cambio de sede en la cabecera. Adelantada de F1-17 para poder mostrar la app. | RN-PLA-05 | Entra, elige sede y sale solo con teclado; sesión vencida vuelve al ingreso. | usuarios del juego |
 | F1-17 | Pantallas del POS, caja y comprobantes según prototipo (teclas F2/F3/F4, Enter agrega). | — | Venta completa solo con teclado. | — |
 
 ## Fase 2 · Abastecimiento
