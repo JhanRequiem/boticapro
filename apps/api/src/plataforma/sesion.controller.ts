@@ -19,11 +19,11 @@ import { SinContexto, SinSede } from './contexto.js';
 import { cuerpoDeError } from './error-http.js';
 import { COOKIE_SESION, type PeticionConSesion } from './sesion.guard.js';
 import { Sesiones, type Sesion } from './sesiones.js';
+import { esUuid } from './uuid.js';
 
 /** Lo que dura la sesión en la base (`app.sesion.vence_en`): un turno largo. */
 const DURACION_MS = 12 * 60 * 60 * 1000;
 const ATRIBUTOS = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
-const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 /** Lo que se usa de la respuesta de Express. */
 interface Respuesta {
@@ -82,7 +82,7 @@ export class SesionController {
   @SinSede()
   async elegirSede(@Req() peticion: PeticionConSesion, @Body() cuerpo: unknown) {
     const { sedeId } = (cuerpo ?? {}) as Record<string, unknown>;
-    if (typeof sedeId !== 'string' || !UUID.test(sedeId)) {
+    if (!esUuid(sedeId)) {
       throw new BadRequestException('Indica la sede');
     }
     if (!(await this.sesiones.elegirSede(peticion.token!, sedeId))) {
