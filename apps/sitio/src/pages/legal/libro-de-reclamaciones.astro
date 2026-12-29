@@ -1,0 +1,71 @@
+---
+import Base from '../../piezas/Base.astro';
+import Formulario from '../../piezas/Formulario.astro';
+import { EMPRESA } from '../../datos';
+
+const CONSTANCIA: [string, string][] = [
+  ['hoja', 'Hoja número'], ['fecha', 'Fecha'], ['tipo', 'Tipo'], ['nombre', 'Consumidor'], ['documento', 'Documento'],
+  ['domicilio', 'Domicilio'], ['correo', 'Correo'], ['telefono', 'Teléfono'], ['apoderado', 'Madre, padre o apoderado'],
+  ['servicio', 'Servicio contratado'], ['monto', 'Monto reclamado (S/)'], ['detalle', 'Detalle'], ['pedido', 'Pedido'],
+];
+---
+
+<Base titulo="Libro de Reclamaciones" descripcion="Presenta un reclamo o una queja sobre BoticaPro. Recibes el número de tu hoja al momento y respuesta en quince días hábiles.">
+  <section class="corta">
+    <div class="ancho dos">
+      <div class="no-imprimir">
+        <p class="miga"><a href="/">Inicio</a> / Libro de Reclamaciones</p>
+        <h1>Libro de Reclamaciones</h1>
+        <p class="tenue">
+          Conforme al Código de Protección y Defensa del Consumidor, este sitio tiene un Libro de
+          Reclamaciones virtual a tu disposición.
+        </p>
+        <p><b>{EMPRESA.titular}</b>{EMPRESA.ruc && <><br />RUC {EMPRESA.ruc}<br />{EMPRESA.direccion}</>}</p>
+        {!EMPRESA.ruc && <p class="pendiente">Antes de publicar el sitio faltan el RUC y la dirección del proveedor.</p>}
+        <p><b>Reclamo:</b> no estás conforme con el servicio que contrataste.</p>
+        <p><b>Queja:</b> tu malestar es por la atención y no por el servicio.</p>
+        <p class="tenue chico">
+          Presentar un reclamo no impide acudir a otras vías ni es requisito para denunciar ante
+          Indecopi. Respondemos en un plazo no mayor de quince días hábiles.
+        </p>
+      </div>
+      <Formulario ruta="reclamos" boton="Enviar hoja" consentimiento={false}>
+        <fieldset>
+          <legend>Quién reclama</legend>
+          <div class="par">
+            <label class="campo">Nombre completo <input name="nombre" required autocomplete="name" /></label>
+            <label class="campo">DNI o CE <input name="documento" required maxlength="15" /></label>
+            <label class="campo">Domicilio <input name="domicilio" required autocomplete="street-address" /></label>
+            <label class="campo">Correo <input name="correo" type="email" required autocomplete="email" /></label>
+            <label class="campo">Teléfono <small>(opcional)</small><input name="telefono" inputmode="tel" autocomplete="tel" /></label>
+            <label class="campo">Apoderado <small>(si eres menor de edad)</small><input name="apoderado" /></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Qué contrataste</legend>
+          <div class="par">
+            <label class="campo">Servicio <input name="servicio" required placeholder="Plan, prueba o implementación" /></label>
+            <label class="campo">Monto reclamado en soles <small>(opcional)</small><input name="monto" inputmode="decimal" /></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Tu reclamo</legend>
+          <label class="campo">Tipo
+            <select name="tipo">
+              <option value="reclamo">Reclamo</option>
+              <option value="queja">Queja</option>
+            </select>
+          </label>
+          <label class="campo">Qué pasó <textarea name="detalle" rows="5" required maxlength="3000"></textarea></label>
+          <label class="campo">Qué pides <textarea name="pedido" rows="3" required maxlength="1000"></textarea></label>
+        </fieldset>
+        <div slot="listo" class="constancia">
+          <h2>Hoja de reclamación recibida</h2>
+          <p>Guarda esta constancia. La respuesta llegará a tu correo en un plazo no mayor de quince días hábiles.</p>
+          <dl>{CONSTANCIA.map(([campo, nombre]) => <><dt>{nombre}</dt><dd data-valor={campo}></dd></>)}</dl>
+          <button class="boton no-imprimir" type="button">Imprimir o guardar en PDF</button>
+        </div>
+      </Formulario>
+    </div>
+  </section>
+</Base>

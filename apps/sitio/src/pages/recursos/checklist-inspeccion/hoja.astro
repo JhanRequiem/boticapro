@@ -1,0 +1,34 @@
+---
+import Base from '../../../piezas/Base.astro';
+
+const BLOQUES: [string, string[]][] = [
+  ['Personal y documentos', ['El director técnico figura en la autorización y está en su horario.', 'Hay un químico farmacéutico presente mientras se atiende.', 'La autorización sanitaria y los documentos exhibidos están vigentes.', 'Los procedimientos escritos están a mano y el personal los conoce.']],
+  ['Controlados', ['El libro de control está al día, sin espacios en blanco.', 'El saldo del libro es igual a lo que hay en el estante, contado hoy.', 'Las recetas especiales están retenidas y ordenadas.', 'Ninguna receta especial se atendió pasados los tres días.', 'El último balance trimestral está presentado y guardaste el cargo.', 'Los controlados están bajo llave.']],
+  ['Temperatura y humedad', ['Cada ambiente tiene su equipo de medición, con calibración vigente.', 'No hay días sin registro en los últimos doce meses.', 'Cada salida de rango tiene anotada su acción correctiva.', 'La refrigeradora de medicamentos no guarda comida.']],
+  ['Vencimientos y almacén', ['No hay productos vencidos en el estante de venta.', 'Los vencidos y deteriorados están separados e identificados.', 'Nada toca el piso ni la pared.', 'Sabes qué lotes vencen en los próximos 90 días.']],
+  ['Genéricos', ['Sabes si tu botica es microempresa: la norma del 30 % la exceptúa.', 'Si no lo es, tienes la lista de genéricos esenciales que corresponden a tus marcas.', 'Cada marca del listado tiene al menos 30 % en genérico.']],
+  ['Productos y precios', ['No hay a la venta alimentos, cigarros, ropa ni otros productos de la lista prohibida.', 'No se ofrecen servicios prohibidos, como análisis clínicos o consultas.', 'Los precios reportados al Observatorio son los que cobras hoy.', 'Los medicamentos con receta no se entregan sin ella.']],
+];
+---
+
+<Base titulo="Hoja de revisión para la inspección" descripcion="La guía para la inspección, lista para imprimir." noindex>
+  <div class="guia-impresa">
+    <h1 style="font-size:1.8rem">Revisión de la botica antes de una inspección</h1>
+    <p>Botica: ______________________ Fecha: ____________ Revisó: ______________________</p>
+    <p class="no-imprimir"><button class="boton" type="button" id="imprimir">Imprimir o guardar en PDF</button></p>
+    {BLOQUES.map(([nombre, puntos]) => (
+      <>
+        <h2>{nombre}</h2>
+        <ul>{puntos.map((p) => <li>{p}</li>)}</ul>
+      </>
+    ))}
+    <p class="tenue chico" style="margin-top:22px">
+      Preparada por BoticaPro en diciembre de 2026 a partir de DS 023-2001-SA, DS 014-2011-SA, DS
+      020-2024-SA, RM 554-2022/MINSA y RM 734-2025/MINSA. Es una ayuda para ordenarse: no reemplaza
+      el acta oficial de inspección ni el texto vigente de las normas.
+    </p>
+  </div>
+  <script>
+    document.querySelector('#imprimir')!.addEventListener('click', () => print());
+  </script>
+</Base>

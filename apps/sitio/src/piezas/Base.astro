@@ -1,0 +1,144 @@
+---
+import '@fontsource-variable/plus-jakarta-sans';
+import { getCollection } from 'astro:content';
+import { EMPRESA, WHATSAPP } from '../datos';
+import '../estilos.css';
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  noindex?: boolean;
+  tipo?: 'website' | 'article';
+  /** Datos estructurados de la página, además de los de la empresa. */
+  datos?: object[];
+}
+const { titulo, descripcion, noindex, tipo = 'website', datos = [] } = Astro.props;
+const ruta = Astro.url.pathname;
+const canonica = new URL(ruta, Astro.site).href;
+const MENU = [
+  ['/funcionalidades/', 'Funcionalidades'],
+  ['/cumplimiento/', 'Cumplimiento DIGEMID'],
+  ['/cadenas/', 'Para cadenas'],
+  ['/precios/', 'Precios'],
+  ['/blog/', 'Blog'],
+];
+const articulos = (await getCollection('blog', ({ data }) => !data.noindex))
+  .sort((a, b) => +b.data.fecha - +a.data.fecha)
+  .slice(0, 4);
+const empresa = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'BoticaPro',
+  legalName: EMPRESA.titular,
+  url: Astro.site!.href,
+  logo: new URL('/img/logo.png', Astro.site).href,
+};
+---
+
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo} | BoticaPro</title>
+    <meta name="description" content={descripcion} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <slot name="cabeza" />
+    <link rel="canonical" href={canonica} />
+    <link rel="icon" href="/icono.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#071f3d" />
+    <meta property="og:type" content={tipo} />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:site_name" content="BoticaPro" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonica} />
+    <meta property="og:image" content={new URL('/img/compartir.jpg', Astro.site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {
+      [empresa, ...datos].map((d) => (
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(d).replaceAll('<', '\\u003c')} />
+      ))
+    }
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+    <p class="anuncio" style="margin:0">
+      Prueba BoticaPro 14 días, sin tarjeta. <a href="/registro/">Crear mi cuenta</a>
+    </p>
+    <header class="cabecera">
+      <div class="ancho">
+        <a href="/"><img src="/img/logo.png" alt="BoticaPro, inicio" width="102" height="34" /></a>
+        <nav id="menu" aria-label="Principal">
+          {
+            MENU.map(([destino, nombre]) => (
+              <a href={destino} aria-current={ruta.startsWith(destino!) ? 'page' : undefined}>
+                {nombre}
+              </a>
+            ))
+          }
+          <a href="/contacto/" aria-current={ruta.startsWith('/contacto/') ? 'page' : undefined}>Contacto</a>
+        </nav>
+        <a class="entrar" href="/ingresar/">Ingresar</a>
+        <a class="boton" href="/registro/">Prueba gratis</a>
+        <button id="abrir-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido"><slot /></main>
+
+    <footer class="pie">
+      <div class="ancho">
+        <div class="columnas">
+          <div>
+            <img src="/img/logo-blanco.png" alt="BoticaPro" width="102" height="34" loading="lazy" />
+            <p style="margin-top:14px">
+              Punto de venta, inventario por lote y cumplimiento sanitario para boticas y farmacias
+              del Perú.
+            </p>
+            <a class="reclamos" href="/legal/libro-de-reclamaciones/">Libro de Reclamaciones</a>
+          </div>
+          <div>
+            <h2>Producto</h2>
+            <a href="/funcionalidades/">Funcionalidades</a>
+            <a href="/cumplimiento/">Cumplimiento DIGEMID</a>
+            <a href="/cadenas/">Para cadenas</a>
+            <a href="/precios/">Precios</a>
+            <a href="/demo/">Agendar demo</a>
+          </div>
+          <div>
+            <h2>Recursos</h2>
+            <a href="/blog/">Blog</a>
+            <a href="/recursos/checklist-inspeccion/">Guía para la inspección</a>
+            <a href="/ingresar/">Ingresar</a>
+          </div>
+          <div>
+            <h2>Empresa</h2>
+            <a href="/nosotros/">Nosotros</a>
+            <a href="/contacto/">Contacto</a>
+            <a href="/legal/privacidad/">Privacidad</a>
+            <a href="/legal/terminos/">Términos</a>
+          </div>
+          <div>
+            <h2>Últimos artículos</h2>
+            {articulos.map((a) => <a href={`/blog/${a.id}/`}>{a.data.titulo}</a>)}
+          </div>
+        </div>
+        <div class="legal">
+          <span>© {new Date().getFullYear()} {EMPRESA.titular}</span>
+          <span>Datos personales tratados conforme a la Ley 29733</span>
+        </div>
+      </div>
+    </footer>
+
+    <a class="flotante" data-whatsapp={WHATSAPP} href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 1.9 6.8L3 29l6.8-2.1c1.9 1 4 1.6 6.2 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-2 0-3.9-.6-5.5-1.6l-.4-.2-4 1.2 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.2 5 16 5s10.6 4.8 10.6 10.6S21.8 26.1 16 26.1zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.7c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.3z" /></svg>
+    </a>
+    <script>
+      import '../guion/sitio';
+    </script>
+  </body>
+</html>

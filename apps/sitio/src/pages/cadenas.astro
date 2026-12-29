@@ -1,0 +1,31 @@
+---
+import Base from '../piezas/Base.astro';
+import ModuloDe from '../piezas/Modulo.astro';
+import Portada from '../piezas/Portada.astro';
+import type { Modulo } from '../datos';
+
+const PARA_CADENAS: Modulo[] = [
+  { id: 'panel', img: 'panel', tema: 'Panel de todas las sedes', titulo: 'Compara tus locales en una pantalla', puntos: ['Venta y margen por sede.', 'Diferencias de caja por persona.', 'Anulaciones y ajustes que se repiten.'] },
+  { id: 'traslados', img: 'traslados', tema: 'Traslados', titulo: 'Aquí falta, allá sobra', puntos: ['La venta muestra el stock de la otra sede.', 'El traslado conserva lote, vencimiento y costo.', 'Salida y entrada quedan en el kardex de cada local.'] },
+  { id: 'clientes', img: 'clientes', tema: 'Clientes', titulo: 'Avisos a quien aceptó recibirlos', puntos: ['Recompra de tratamientos continuos.', 'Clientes que dejaron de venir.', 'Solo a quien dio su permiso, y con baja inmediata.'] },
+];
+---
+
+<Base titulo="Sistema para cadenas de boticas" descripcion="Tres locales o más: panel de todas las sedes, traslados con su lote y clientes en común, desde S/ 99 por sede al mes.">
+  <Portada titulo="Varias sedes, un solo control" miga="Para cadenas">
+    <p>Cada local con su stock, su serie, su caja y su libro. El dueño ve todo junto.</p>
+    <div class="acciones" slot="acciones">
+      <a class="boton" href="/demo/">Agendar una demo para mi cadena</a>
+    </div>
+  </Portada>
+  <section class="corta">
+    <div class="ancho">{PARA_CADENAS.map((m) => <ModuloDe {...m} />)}</div>
+  </section>
+  <section class="fondo">
+    <div class="ancho centro">
+      <h2>Plan Cadena: S/ 99 por sede al mes</h2>
+      <p class="tenue">Desde tres sedes. Sedes y usuarios sin tope.</p>
+      <a class="boton" href="/registro/?plan=cadena">Probar el plan Cadena</a>
+    </div>
+  </section>
+</Base>

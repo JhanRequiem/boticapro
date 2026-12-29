@@ -1,0 +1,19 @@
+---
+import Base from '../piezas/Base.astro';
+import Cierre from '../piezas/Cierre.astro';
+import Precios from '../piezas/Precios.astro';
+import Preguntas from '../piezas/Preguntas.astro';
+---
+
+<Base titulo="Precios para boticas y cadenas" descripcion="Tres planes desde S/ 79 al mes, sin permanencia. Compara qué incluye cada uno y prueba 14 días sin tarjeta.">
+  <section class="corta">
+    <div class="ancho">
+      <p class="miga"><a href="/">Inicio</a> / Precios</p>
+      <h1>Precios simples, sin permanencia</h1>
+      <p class="tenue guia">Si bajas de plan o cancelas, tus datos no se borran.</p>
+      <Precios completo />
+    </div>
+  </section>
+  <Preguntas />
+  <Cierre />
+</Base>

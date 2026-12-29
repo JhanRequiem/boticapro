@@ -1,0 +1,31 @@
+---
+import Base from '../piezas/Base.astro';
+import Cierre from '../piezas/Cierre.astro';
+import { EMPRESA } from '../datos';
+---
+
+<Base titulo="Quiénes somos" descripcion="BoticaPro es un sistema hecho en el Perú para que las boticas cumplan con DIGEMID y controlen su inventario sin papeleo.">
+  <section class="corta">
+    <div class="ancho angosto">
+      <p class="miga"><a href="/">Inicio</a> / Nosotros</p>
+      <h1>Hacemos software para que la botica cumpla sin papeleo</h1>
+      <p class="guia tenue">BoticaPro es un producto de {EMPRESA.titular}.</p>
+      <h2 style="margin-top:40px">Cómo lo pensamos</h2>
+      <p>
+        Una botica chica tiene las mismas obligaciones que una cadena, con menos gente para
+        atenderlas. Por eso el sistema anota mientras se trabaja: la venta descuenta el lote, el
+        cobro llena el libro de controlados y la recepción carga los costos.
+      </p>
+      <p>
+        También preferimos decir lo que falta. Si un producto no tiene su código o si un día no se
+        registró la temperatura, el sistema lo muestra en lugar de rellenarlo.
+      </p>
+      <h2 style="margin-top:40px">Qué no hacemos</h2>
+      <p>
+        No vendemos los datos de las boticas ni los de sus pacientes, y no reemplazamos al químico
+        farmacéutico: la decisión de dispensar es siempre de una persona.
+      </p>
+    </div>
+  </section>
+  <Cierre />
+</Base>

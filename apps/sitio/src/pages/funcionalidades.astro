@@ -1,0 +1,22 @@
+---
+import Base from '../piezas/Base.astro';
+import Cierre from '../piezas/Cierre.astro';
+import ModuloDe from '../piezas/Modulo.astro';
+import Portada from '../piezas/Portada.astro';
+import Recorrido from '../piezas/Recorrido.astro';
+import { MODULOS } from '../datos';
+---
+
+<Base titulo="Funcionalidades para tu botica" descripcion="Venta con lector, inventario por lote, compras con XML, caja, controlados y panel del dueño: qué hace BoticaPro, módulo por módulo.">
+  <Portada titulo="Todo lo que usa una botica, en un solo sistema" miga="Funcionalidades">
+    <p>
+      Venta, inventario, compras, caja y cumplimiento comparten los mismos datos. Lo que se vende
+      descuenta el lote correcto y queda listo para la inspección.
+    </p>
+  </Portada>
+  <section class="corta">
+    <div class="ancho">{MODULOS.map((m) => <ModuloDe {...m} />)}</div>
+  </section>
+  <Recorrido />
+  <Cierre />
+</Base>

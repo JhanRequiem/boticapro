@@ -53,7 +53,8 @@
 │   │       ├── reportes/
 │   │       └── integraciones/ ← SUNAT (PSE/OSE), consulta DNI/RUC, pasarela
 │   ├── web/                   ← React, app de la botica
-│   └── consola/               ← React, app del proveedor
+│   ├── consola/               ← React, app del proveedor
+│   └── sitio/                 ← Astro, sitio público y blog
 └── packages/
     ├── dominio/               ← tipos, enums, cálculos puros (IGV, semáforo, arqueo) con pruebas
     └── ui/                    ← componentes con los tokens del prototipo

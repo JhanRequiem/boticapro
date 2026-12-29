@@ -1,0 +1,111 @@
+---
+import Base from '../piezas/Base.astro';
+import Captura from '../piezas/Captura.astro';
+import Cierre from '../piezas/Cierre.astro';
+import ModuloDe from '../piezas/Modulo.astro';
+import Precios from '../piezas/Precios.astro';
+import Preguntas from '../piezas/Preguntas.astro';
+import Recorrido from '../piezas/Recorrido.astro';
+import { MODULOS, PLANES, PREGUNTAS } from '../datos';
+
+const datos = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'BoticaPro',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Navegador web',
+    offers: PLANES.map((p) => ({ '@type': 'Offer', name: p.nombre, price: p.precio, priceCurrency: 'PEN' })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: PREGUNTAS.map(([name, text]) => ({
+      '@type': 'Question',
+      name,
+      acceptedAnswer: { '@type': 'Answer', text },
+    })),
+  },
+];
+const COSTOS = [
+  ['La inspección', 'Un libro de controlados que no cuadra, días sin temperatura registrada o un producto prohibido en el estante. Se descubre el día que llega el inspector.'],
+  ['La merma', 'Lotes que vencen sin que nadie avise, diferencias de caja que nadie explica y ajustes de inventario sin responsable.'],
+  ['Escribir dos veces', 'La factura de la droguería se digita otra vez y los reportes se arman a mano a fin de mes.'],
+];
+const COMPROMISOS = [
+  ['Lo urgente', 'a la vista al abrir el turno'],
+  ['Cero', 'lotes vencidos vendidos: el sistema no los deja pasar'],
+  ['Un clic', 'para armar el expediente de inspección'],
+  ['Cada día', 'el 30 % de genéricos medido por principio activo'],
+];
+---
+
+<Base titulo="Sistema para boticas en regla" descripcion="Punto de venta, inventario por lote y cumplimiento DIGEMID en un solo sistema para boticas y farmacias del Perú. Pruébalo 14 días, sin tarjeta." datos={datos}>
+  <section class="oscuro">
+    <div class="ancho portada">
+      <div>
+        <h1>Tu botica en regla y con el inventario cuadrado</h1>
+        <p class="tenue guia">
+          Punto de venta, inventario por lote y cumplimiento DIGEMID en un solo sistema. Sin instalar
+          nada.
+        </p>
+        <ul class="vinetas">
+          <li>Sale primero el lote que vence primero</li>
+          <li>Libro de controlados, genéricos y temperatura al día</li>
+          <li>Boletas y facturas electrónicas, con una serie por local</li>
+        </ul>
+        <div class="acciones">
+          <a class="boton" href="/registro/">Prueba gratis 14 días</a>
+          <a class="boton borde" href="#video">Ver el recorrido</a>
+        </div>
+      </div>
+      <Captura img="venta" alt="Punto de venta de BoticaPro con un producto en el carrito y su lote" primera />
+    </div>
+  </section>
+
+  <section>
+    <div class="ancho">
+      <h2>Lo que le cuesta plata a una botica no se ve en la caja</h2>
+      <div class="tarjetas">
+        {COSTOS.map(([titulo, texto]) => (
+          <div class="tarjeta">
+            <h3>{titulo}</h3>
+            <p class="tenue">{texto}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Recorrido />
+
+  <section>
+    <div class="ancho">{MODULOS.map((m) => <ModuloDe {...m} />)}</div>
+  </section>
+
+  <section class="oscuro">
+    <div class="ancho">
+      <h2>A qué se compromete el sistema</h2>
+      <dl class="compromisos">
+        {COMPROMISOS.map(([cifra, texto]) => (
+          <div>
+            <dt>{cifra}</dt>
+            <dd class="tenue">{texto}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="fondo">
+    <div class="ancho">
+      <div class="centro">
+        <h2>Un plan para cada botica</h2>
+        <p class="tenue">Sin permanencia. Cambia de plan cuando quieras.</p>
+      </div>
+      <Precios />
+    </div>
+  </section>
+  <Preguntas />
+  <Cierre />
+</Base>

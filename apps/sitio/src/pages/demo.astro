@@ -1,0 +1,49 @@
+---
+import Base from '../piezas/Base.astro';
+import Formulario from '../piezas/Formulario.astro';
+---
+
+<Base titulo="Agendar una demo" descripcion="Media hora por videollamada con tus propios casos: una venta, una compra de droguería y el expediente de inspección.">
+  <section class="corta">
+    <div class="ancho dos">
+      <div>
+        <p class="miga"><a href="/">Inicio</a> / Agendar demo</p>
+        <h1>Mira BoticaPro con tus propios casos</h1>
+        <p class="tenue guia">
+          Media hora por videollamada. Te mostramos una venta, una compra de droguería y el
+          expediente de inspección.
+        </p>
+        <ul class="vinetas">
+          <li>Revisamos cómo trabajas hoy</li>
+          <li>Probamos tu caso más difícil</li>
+          <li>Te decimos qué plan te conviene, aunque sea el más barato</li>
+        </ul>
+      </div>
+      <Formulario ruta="leads" formulario="demo" boton="Quiero mi demo">
+        <div class="par">
+          <label class="campo">Nombre <input name="nombre" required autocomplete="name" /></label>
+          <label class="campo">WhatsApp <input name="whatsapp" required inputmode="tel" autocomplete="tel" /></label>
+          <label class="campo">Nombre de la botica <input name="botica" required autocomplete="organization" /></label>
+          <label class="campo">Distrito <input name="distrito" /></label>
+          <label class="campo">Cuántos locales tienes <input name="sedes" type="number" min="1" max="500" value="1" /></label>
+          <label class="campo">Qué usas hoy
+            <select name="sistemaActual">
+              <option>Cuaderno o Excel</option>
+              <option>Solo facturador</option>
+              <option>Otro sistema de boticas</option>
+              <option>Nada todavía</option>
+            </select>
+          </label>
+        </div>
+        <label class="campo">Qué día y hora te conviene <small>(opcional)</small>
+          <input name="mensaje" placeholder="Por ejemplo: jueves en la tarde" />
+        </label>
+        <Fragment slot="listo">
+          <h3>Recibimos tu pedido</h3>
+          <p>Te escribiremos por WhatsApp para coordinar la hora.</p>
+          <a class="boton claro" href="/blog/">Leer el blog mientras tanto</a>
+        </Fragment>
+      </Formulario>
+    </div>
+  </section>
+</Base>

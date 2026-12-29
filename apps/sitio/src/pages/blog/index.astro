@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import { CATEGORIAS } from '../../content.config';
+import Articulo from '../../piezas/Articulo.astro';
+import Base from '../../piezas/Base.astro';
+import FormularioGuia from '../../piezas/FormularioGuia.astro';
+
+const articulos = (await getCollection('blog', ({ data }) => !data.noindex)).sort(
+  (a, b) => +b.data.fecha - +a.data.fecha,
+);
+const categorias = CATEGORIAS.filter((c) => articulos.some((a) => a.data.categoria === c));
+---
+
+<Base titulo="Blog para boticas" descripcion="Cumplimiento DIGEMID, inventario y caja, explicados para quien atiende el mostrador.">
+  <section class="corta">
+    <div class="ancho">
+      <p class="miga"><a href="/">Inicio</a> / Blog</p>
+      <h1>Blog</h1>
+      <p class="tenue guia">Cumplimiento, inventario y caja, explicados para quien atiende el mostrador.</p>
+      <label class="campo" style="max-width:420px">Buscar artículos <input id="buscar" type="search" /></label>
+      <div class="filtros" role="group" aria-label="Categorías">
+        <button type="button" data-filtro="" aria-pressed="true">Todos</button>
+        {categorias.map((c) => <button type="button" data-filtro={c} aria-pressed="false">{c}</button>)}
+      </div>
+      <div class="articulos" data-articulos>{articulos.map((articulo) => <Articulo articulo={articulo} />)}</div>
+      <p class="tenue" data-sin-articulos hidden style="margin-top:20px">Ningún artículo coincide con tu búsqueda.</p>
+    </div>
+  </section>
+  <section class="fondo">
+    <div class="ancho dos">
+      <div>
+        <h2>Guía para la inspección</h2>
+        <p class="tenue">Lo que se revisa, proceso por proceso, en una hoja para imprimir y marcar.</p>
+      </div>
+      <FormularioGuia />
+    </div>
+  </section>
+</Base>

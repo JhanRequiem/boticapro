@@ -1,0 +1,64 @@
+---
+import Base from '../piezas/Base.astro';
+import Formulario from '../piezas/Formulario.astro';
+import { PLANES } from '../datos';
+---
+
+<Base titulo="Prueba gratis de 14 días" descripcion="Abre la cuenta de tu botica con tu RUC y prueba BoticaPro 14 días. Sin tarjeta y sin cobros al terminar.">
+  <section class="corta">
+    <div class="ancho dos">
+      <div>
+        <p class="miga"><a href="/">Inicio</a> / Prueba gratis</p>
+        <h1>Abre tu cuenta y prueba 14 días</h1>
+        <p class="tenue guia">
+          Sin tarjeta. Al terminar eliges un plan. Si no eliges ninguno, la cuenta queda en solo
+          lectura y no se cobra nada.
+        </p>
+        <h2 style="font-size:1.2rem;margin-top:28px">Tus tres primeros pasos</h2>
+        <ol class="tenue">
+          <li>Carga tu inventario con lotes y vencimientos, desde Excel.</li>
+          <li>Abre tu caja y emite la primera boleta.</li>
+          <li>Registra la temperatura de hoy.</li>
+        </ol>
+      </div>
+      <Formulario ruta="registro" boton="Crear mi cuenta">
+        <fieldset>
+          <legend>Tu botica</legend>
+          <label class="campo">RUC <input name="ruc" required inputmode="numeric" maxlength="11" autocomplete="off" aria-describedby="nota-ruc" /></label>
+          <p class="chico" id="nota-ruc" aria-live="polite" style="margin:-8px 0 12px;color:var(--bad)"></p>
+          <label class="campo">Razón social <input name="razonSocial" required autocomplete="organization" /></label>
+          <div class="par">
+            <label class="campo">Nombre de la botica <small>(opcional)</small><input name="nombreComercial" /></label>
+            <label class="campo">Dirección <input name="direccion" required autocomplete="street-address" /></label>
+            <label class="campo">Cuántos locales tienes <input name="sedes" type="number" min="1" max="500" value="1" /></label>
+            <label class="campo">Plan para la prueba
+              <select name="plan">
+                {PLANES.map((p) => <option value={p.id} selected={p.recomendado}>{p.nombre}</option>)}
+              </select>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Director técnico, el primer usuario</legend>
+          <div class="par">
+            <label class="campo">Nombre completo <input name="nombre" required autocomplete="name" /></label>
+            <label class="campo">DNI <input name="documento" required inputmode="numeric" /></label>
+            <label class="campo">Colegiatura (CQFP) <input name="colegiatura" required /></label>
+            <label class="campo">WhatsApp <small>(opcional)</small><input name="whatsapp" inputmode="tel" autocomplete="tel" /></label>
+            <label class="campo">Correo <input name="correo" type="email" required autocomplete="email" /></label>
+            <label class="campo">Clave <input name="clave" type="password" required minlength="10" autocomplete="new-password" /><small>Al menos 10 letras o números</small></label>
+          </div>
+        </fieldset>
+        <label class="casilla">
+          <input type="checkbox" name="aceptaTerminos" required />
+          <span>Acepto los <a href="/legal/terminos/">términos del servicio</a>.</span>
+        </label>
+        <Fragment slot="listo">
+          <h3>Tu cuenta está lista</h3>
+          <p>Entra con el correo y la clave que acabas de escribir. Dentro verás los primeros pasos.</p>
+          <a class="boton" href="/ingresar/">Entrar a BoticaPro</a>
+        </Fragment>
+      </Formulario>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,19 @@
+---
+import { PREGUNTAS } from '../datos';
+---
+
+<section>
+  <div class="ancho angosto">
+    <h2>Lo que nos preguntan antes de empezar</h2>
+    <div class="preguntas">
+      {
+        PREGUNTAS.map(([pregunta, respuesta]) => (
+          <details>
+            <summary>{pregunta}</summary>
+            <p>{respuesta}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

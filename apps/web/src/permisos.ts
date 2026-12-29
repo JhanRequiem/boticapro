@@ -1,3 +1,11 @@
+export const ROLES: Record<string, string> = {
+  cajero: 'Cajero',
+  quimico_farmaceutico: 'Químico farmacéutico',
+  director_tecnico: 'Director técnico',
+  administrador: 'Administrador',
+  dueno: 'Dueño',
+};
+
 /** Solo para no mostrar lo que la API rechazaría: quien decide es la API (doc 05 §2). */
 export const puedeVerInventario = (rol: string) => rol !== 'cajero';
 export const puedeEditarInventario = (rol: string) =>
@@ -13,3 +21,5 @@ export const puedeConfigurar = puedeEditarInventario;
 export const puedeVerExpediente = (rol: string) => ['director_tecnico', 'dueno'].includes(rol);
 /** RN-INV-08: el dueño edita el inventario, pero no lo cuenta. */
 export const puedeContar = (rol: string) => ['director_tecnico', 'administrador'].includes(rol);
+/** Usuarios, sedes y suscripción. */
+export const puedeAdministrar = puedeVerExpediente;

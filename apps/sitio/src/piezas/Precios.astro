@@ -1,0 +1,58 @@
+---
+import { COMPARACION, PLANES } from '../datos';
+
+const { completo = false } = Astro.props as { completo?: boolean };
+---
+
+<div class="planes">
+  {
+    PLANES.map((p) => (
+      <div class:list={['plan', { recomendado: p.recomendado }]}>
+        {p.recomendado && <span class="marca">Recomendado</span>}
+        <h3>{p.nombre}</h3>
+        <p class="tenue chico">{p.para}</p>
+        <div class="precio">
+          S/ {p.precio} <small>{p.unidad}</small>
+        </div>
+        <ul class="vinetas">
+          {p.incluye.map((x) => (
+            <li>{x}</li>
+          ))}
+        </ul>
+        <a class:list={['boton', { claro: !p.recomendado }]} href={`/registro/?plan=${p.id}`}>
+          Empezar con {p.nombre}
+        </a>
+      </div>
+    ))
+  }
+</div>
+<p class="tenue chico centro" style="margin-top:18px">
+  La prueba dura 14 días y no pide tarjeta. Si quieres que carguemos tu inventario, la puesta en
+  marcha cuesta S/ 350, una sola vez.
+</p>
+{
+  completo ? (
+    <div class="desliza" tabindex="0" role="group" aria-label="Comparación de planes">
+      <table class="comparacion">
+        <thead>
+          <tr>
+            <th scope="col">Qué incluye</th>
+            {PLANES.map((p) => <th scope="col">{p.nombre}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {COMPARACION.map(([nombre, ...tiene]) => (
+            <tr>
+              <th scope="row">{nombre}</th>
+              {tiene.map((si) => <td class={si ? 'si' : 'no'}>{si ? 'Sí' : 'No'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <p class="centro">
+      <a class="boton claro" href="/precios/">Comparar los planes</a>
+    </p>
+  )
+}

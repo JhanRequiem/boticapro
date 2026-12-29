@@ -192,10 +192,7 @@ INSERT INTO app.tratamiento_cliente (tenant_id, cliente_id, producto_id, descrip
  ('10000000-0000-0000-0000-000000000001','90000000-0000-0000-0000-000000000001',NULL,'Metformina 850 mg · continuo','30000000-0000-0000-0000-000000000002');
 
 -- Consola
-INSERT INTO consola.plan (codigo, nombre, precio, por_sede, min_sedes, max_sedes, max_usuarios, modulos) VALUES
- ('botica','Botica',79,false,1,1,4,'{pos,comprobantes,inventario,encargos,clientes,caja,proveedores,compras,suscripcion}'),
- ('cumplimiento','Botica + Cumplimiento',129,false,1,1,8,'{pos,comprobantes,inventario,encargos,clientes,caja,proveedores,compras,cuentaspagar,controlados,observatorio,genericos,temperatura,expediente,panel,reportes,suscripcion}'),
- ('cadena','Cadena',99,true,3,NULL,NULL,'{pos,comprobantes,inventario,encargos,clientes,caja,proveedores,compras,cuentaspagar,controlados,observatorio,genericos,temperatura,expediente,panel,reportes,crm,traslados,api,suscripcion}');
+-- Los tres planes los trae la migración 0007.
 INSERT INTO consola.cuenta (tenant_id, plan_codigo, estado) VALUES
  ('10000000-0000-0000-0000-000000000001','cumplimiento','activa'),
  ('10000000-0000-0000-0000-000000000002','cadena','activa');

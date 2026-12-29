@@ -1,0 +1,15 @@
+---
+import Base from '../piezas/Base.astro';
+import { URL_APP } from '../datos';
+---
+
+<Base titulo="Ingresar al sistema" descripcion="Entra a BoticaPro con el correo y la clave de tu botica.">
+  <meta slot="cabeza" http-equiv="refresh" content={`0; url=${URL_APP}`} />
+  <section class="corta">
+    <div class="ancho centro">
+      <h1>Ingresar</h1>
+      <p class="tenue">Te estamos llevando al sistema.</p>
+      <a class="boton" href={URL_APP}>Ir a BoticaPro</a>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,46 @@
+---
+import Legal from '../../piezas/Legal.astro';
+import { EMPRESA } from '../../datos';
+---
+
+<Legal titulo="Política de privacidad" descripcion="Qué datos personales pide BoticaPro, para qué los usa, con quién los comparte y cómo ejercer tus derechos (Ley 29733).">
+  <h2>Quién responde por tus datos</h2>
+  <p>
+    {EMPRESA.titular} es titular del banco de datos de las personas que escriben por este sitio y de
+    quienes abren una cuenta.{EMPRESA.ruc && ` RUC ${EMPRESA.ruc}, ${EMPRESA.direccion}.`}
+  </p>
+  <h2>Qué datos pedimos y para qué</h2>
+  <ul>
+    <li><b>Demo, contacto y guía:</b> tu nombre, correo o WhatsApp y los datos de tu botica, para responder lo que pediste.</li>
+    <li><b>Prueba gratis:</b> además, el RUC, la dirección y los datos del director técnico, para abrir la cuenta.</li>
+    <li><b>Novedades:</b> solo si marcaste la casilla. Puedes darte de baja cuando quieras.</li>
+    <li><b>De dónde llegaste:</b> la primera página que viste y la campaña que te trajo. Se guarda junto a tu pedido.</li>
+  </ul>
+  <p>
+    Contamos las visitas a cada página sin cookies y sin nada que te identifique. No compramos ni
+    vendemos datos.
+  </p>
+  <h2>Los datos que registra cada botica</h2>
+  <p>
+    Los clientes, pacientes y recetas que una botica registra en el sistema son de esa botica, que es
+    su titular. BoticaPro los guarda por encargo de ella y no los usa para otra cosa. Si eres cliente
+    de una botica, ejerce tus derechos ante ella.
+  </p>
+  <h2>Con quién los compartimos</h2>
+  <p>
+    Con los proveedores que necesitamos para dar el servicio: el alojamiento, la pasarela de pagos y el
+    emisor de comprobantes electrónicos. Nunca guardamos el número de tu tarjeta. También los
+    entregamos cuando una autoridad los pide conforme a ley.
+  </p>
+  <h2>Cuánto tiempo los guardamos</h2>
+  <p>
+    Los de contacto, mientras sigamos conversando y hasta que pidas borrarlos. Los de una cuenta,
+    mientras esté abierta y durante los plazos que exigen las normas tributarias y sanitarias.
+  </p>
+  <h2>Tus derechos</h2>
+  <p>
+    Puedes pedir acceso, rectificación, cancelación u oposición desde la <a href="/contacto/">página de
+    contacto</a>. Si no quedas conforme, puedes acudir a la Autoridad Nacional de Protección de Datos
+    Personales.
+  </p>
+</Legal>

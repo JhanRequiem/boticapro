@@ -31,7 +31,7 @@
 | **D-04** | XML real de factura de cada droguería principal. | Conseguir 2–3 por droguería; ajustar el parser. | Importación XML |
 | **D-05** | ¿El alta la hace el proveedor o la botica desde el sitio? | Autoservicio con prueba gratuita (más volumen, más soporte de puesta en marcha) o alta asistida (implementación de S/ 350). Se pueden combinar. | Registro del sitio, onboarding |
 | **D-06** | Pasarela de pagos de la suscripción. | Que tokenice en el navegador y permita cobro recurrente en soles. | Cobro de la suscripción |
-| **D-07** | ¿Cómo se mide exactamente el 30 %? | Stock disponible, o «disponibilidad o venta/adquisición mensual» según el texto vigente. | Semáforo definitivo |
+| **D-07** | ¿Cómo se mide exactamente el 30 %? | Stock disponible, o «disponibilidad o venta/adquisición mensual» según el texto vigente. Revisado en diciembre de 2026: el DS 020-2024-SA (art. 32-A) lo pide **por cada ítem** del listado, admite sustentarlo con el stock previsto del mes y **exceptúa a las microempresas**. | Semáforo definitivo |
 | **D-08** | ¿El precio publicado incluye IGV? | Afecta la página de precios y el comprobante de la suscripción. | Precios |
 | **D-09** | ¿La consola es solo de BoticaPro o pieza compartida para otros productos? | Su único módulo específico de farmacias es el catálogo maestro. | Diseño de la consola |
 | **D-10** | Blog en Markdown en el repositorio o CMS sin cabeza. | Markdown: simple y versionado; CMS: autonomía de marketing. | Sitio |

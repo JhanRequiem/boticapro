@@ -1,0 +1,16 @@
+---
+interface Props {
+  titulo: string;
+  miga: string;
+}
+const { titulo, miga } = Astro.props;
+---
+
+<section class="oscuro corta">
+  <div class="ancho">
+    <p class="miga"><a href="/">Inicio</a> / {miga}</p>
+    <h1>{titulo}</h1>
+    <div class="tenue guia"><slot /></div>
+    <slot name="acciones" />
+  </div>
+</section>

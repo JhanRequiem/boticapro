@@ -1,0 +1,78 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Articulo from '../../piezas/Articulo.astro';
+import Base from '../../piezas/Base.astro';
+import { fecha } from '../../piezas/fecha';
+
+export async function getStaticPaths() {
+  return (await getCollection('blog')).map((articulo) => ({
+    params: { slug: articulo.id },
+    props: { articulo },
+  }));
+}
+const { articulo: a } = Astro.props as { articulo: CollectionEntry<'blog'> };
+const { Content } = await render(a);
+const minutos = Math.max(1, Math.round((a.body ?? '').split(/\s+/).length / 200));
+// Primero los de su misma categoría.
+const otros = (await getCollection('blog', (x) => x.id !== a.id && !x.data.noindex))
+  .sort(
+    (x, y) =>
+      Number(y.data.categoria === a.data.categoria) - Number(x.data.categoria === a.data.categoria) ||
+      +y.data.fecha - +x.data.fecha,
+  )
+  .slice(0, 3);
+const LLAMADOS = {
+  guia: ['Lleva esto a tu botica', 'La guía para la inspección junta cada proceso en una hoja para imprimir y marcar.', '/recursos/checklist-inspeccion/', 'Ver la guía'],
+  prueba: ['Pruébalo con tus productos', 'Abre tu cuenta y usa BoticaPro 14 días, sin tarjeta.', '/registro/', 'Prueba gratis'],
+  demo: ['Míralo con tus propios casos', 'Media hora por videollamada, con tu caso más difícil.', '/demo/', 'Agendar una demo'],
+} as const;
+const [titulo, texto, destino, boton] = LLAMADOS[a.data.llamado];
+const datos = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: a.data.titulo,
+    description: a.data.resumen,
+    datePublished: a.data.fecha.toISOString().slice(0, 10),
+    inLanguage: 'es-PE',
+    author: { '@type': 'Organization', name: 'BoticaPro' },
+    publisher: { '@type': 'Organization', name: 'BoticaPro' },
+    mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href,
+  },
+];
+---
+
+<Base titulo={a.data.titulo} descripcion={a.data.resumen} noindex={a.data.noindex} tipo="article" datos={datos}>
+  <section class="corta">
+    <div class="ancho">
+      <article class="texto">
+        <p class="miga"><a href="/blog/">Blog</a> / {a.data.categoria}</p>
+        <h1>{a.data.titulo}</h1>
+        <p class="entrada">{a.data.resumen}</p>
+        <p class="tenue chico">Equipo BoticaPro, {fecha(a.data.fecha)}. {minutos} min de lectura.</p>
+        <Content />
+        {a.data.fuentes.length > 0 && (
+          <>
+            <h2>Normas citadas</h2>
+            <ul>
+              {a.data.fuentes.map((f) => (
+                <li><a href={f.url} rel="noopener">{f.nombre}</a></li>
+              ))}
+            </ul>
+            <p class="tenue chico">
+              Revisadas en diciembre de 2026. Este artículo orienta y no reemplaza el texto vigente ni
+              la asesoría legal.
+            </p>
+          </>
+        )}
+        <aside class="llamado">
+          <h2 style="margin-top:0">{titulo}</h2>
+          <p>{texto}</p>
+          <a class="boton" href={destino}>{boton}</a>
+        </aside>
+      </article>
+      <h2>También te puede servir</h2>
+      <div class="articulos">{otros.map((articulo) => <Articulo articulo={articulo} nivel="h3" />)}</div>
+    </div>
+  </section>
+</Base>
