@@ -29,11 +29,13 @@ docs/
   09-fases-y-entregas.md
   10-decisiones.md                → tomadas (T-xx) y abiertas (D-xx)
   11-sitio-publico-y-crm-comercial.md
+  12-estado-y-decisiones.md       → qué está construido, qué es de prueba y qué se decidió al construir
   guia-de-construccion.md         → la guía original, actualizada con este paquete
   manual-de-procesos.md           → el manual de la botica
 db/
   schema.sql                      → PostgreSQL 16: modelo + RLS + triggers + FEFO (migración 0001)
   datos_de_prueba.sql             → juego de datos difícil
+  datos_de_demostracion.sql       → contenido extra que solo carga `pnpm demo`
   pruebas_garantias.sql           → 28 pruebas de la base (28/28 PASS)
   LEEME.md
 tests/criterios-de-aceptacion.md  → CA-01…CA-38 y CS-01…CS-09

@@ -8,5 +8,6 @@ import { Encargos } from './encargos.js';
   imports: [IntegracionesModule],
   controllers: [ClientesController],
   providers: [Clientes, Encargos],
+  exports: [Encargos],
 })
 export class ClientesModule {}

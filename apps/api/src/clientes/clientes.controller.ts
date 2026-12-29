@@ -1,9 +1,9 @@
-import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
-import { campos, datosInvalidos, leerCantidad, leerTexto } from '../plataforma/leer.js';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common';
+import { campos, datosInvalidos, leerCantidad, leerId, leerTexto } from '../plataforma/leer.js';
 import type { PeticionConSesion } from '../plataforma/sesion.guard.js';
 import { esUuid } from '../plataforma/uuid.js';
 import { Clientes, leerDocumento } from './clientes.js';
-import { Encargos } from './encargos.js';
+import { Encargos, PASOS_A_MANO } from './encargos.js';
 
 @Controller()
 export class ClientesController {
@@ -26,6 +26,19 @@ export class ClientesController {
       leerTexto(nombre, 'Escribe el nombre del cliente'),
       peticion.sesion!.rol,
     );
+  }
+
+  @Get('encargos')
+  listarEncargos() {
+    return this.encargos.listar();
+  }
+
+  @Post('encargos/:id/estado')
+  @HttpCode(200)
+  avanzarEncargo(@Param('id') id: string, @Body() cuerpo: unknown) {
+    const estado = PASOS_A_MANO.find((paso) => paso === campos(cuerpo).estado);
+    if (!estado) throw datosInvalidos('Elige el siguiente paso del encargo');
+    return this.encargos.pasarA(leerId(id), estado);
   }
 
   @Post('encargos')

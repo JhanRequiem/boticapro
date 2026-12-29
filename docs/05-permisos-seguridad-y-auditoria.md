@@ -25,7 +25,8 @@ Además, el **plan** de la cuenta cierra módulos (ver `consola.plan.modulos`). 
 | `costos` (costos, márgenes, valorizados, crédito de clientes) | | | ✓ | ✓ | ✓ | según rol de origen |
 | `dispensar` (antibióticos y controlados) | | ✓ | ✓ | | | **nunca** |
 | `paciente` (recetas, tratamientos, dispensaciones sin máscara) | | ✓ | ✓ | | | **nunca** |
-| `editar_inventario` (ingreso, conteo, canje, traslado, precios) | | | ✓ | ✓ | ✓ | **nunca** |
+| `editar_inventario` (ingreso, canje, traslado, precios) | | | ✓ | ✓ | ✓ | **nunca** |
+| `contar` (conteo cíclico, RN-INV-08) | | | ✓ | ✓ | | **nunca** |
 | `ver_inventario` (lotes y vencimientos) | | ✓ | ✓ | ✓ | ✓ | |
 | `anular` (nota de crédito) | ✓ con detalle | ✓ | ✓ | ✓ | ✓ | |
 | `lectura_consolidada` (varias sedes) | | | | | ✓ | |

@@ -5,6 +5,7 @@
 | `schema.sql` | Esquema completo para PostgreSQL 16: catálogo maestro, datos de la botica con RLS, consola y CRM, triggers de integridad, FEFO, correlativos, vista del 30 %. Es la migración 0001 y ya no se edita. |
 | `migraciones/` | Cambios de la base, numerados y aplicados en orden. `0001_esquema_base.sql` es una copia exacta de `schema.sql`; cada cambio nuevo va en su propio archivo (`0002_…sql`). |
 | `datos_de_prueba.sql` | Juego de datos **difícil**: cada caso rompe algo (ver su encabezado). Fechas relativas a hoy en Lima. |
+| `datos_de_demostracion.sql` | Se suma al anterior solo en `pnpm demo`: más catálogo nacional y proveedores para que las pantallas no salgan vacías. Las pruebas no lo cargan. |
 | `pruebas_garantias.sql` | 28 pruebas que verifican que la base, sola, no deja romper las reglas. |
 
 ## Correr

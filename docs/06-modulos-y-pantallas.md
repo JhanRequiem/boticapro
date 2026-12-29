@@ -6,12 +6,13 @@ Cada módulo corresponde a una vista del prototipo (`prototipo/index.html`, sele
 
 | Módulo | Vista del prototipo | Qué hace | Reglas principales | Plan |
 |---|---|---|---|---|
-| Inicio | `inicio` | Venta del día, margen (si hay costos), efectivo esperado del turno, pendientes ordenados por costo/multa (vencidos, 30 %, documentos por vencer, temperatura de hoy, encargos que llegaron). | RN-CUM-*, RN-CAJ-02 | todos |
+| Inicio | `inicio` | Venta del día, margen (si hay costos), pendientes ordenados por costo/multa (vencidos, 30 %, documentos por vencer, temperatura de hoy, encargos que llegaron). | RN-CUM-*, RN-CAJ-02 | todos |
 | Punto de venta | `pos` | Buscar por nombre, DCI, laboratorio, código de barras o registro sanitario (Enter agrega, F2 cobra, F3 busca, F4 inventario). Presentación, asignación FEFO visible, receta, equivalente genérico, sin stock, cliente, DNI/RUC, medios de pago, ticket 80 mm. | RN-INV-03/04/06, RN-VEN-*, RN-DIS-* | todos |
 | Comprobantes | `comprobantes` | Boletas y facturas de la sede, ticket, nota de crédito con motivo y detalle. | RN-VEN-06/08 | todos |
 | Caja | `caja` | Apertura con monto inicial, cierre a ciegas por medio de pago, egresos del turno. | RN-CAJ-* | todos |
 | Inventario y lotes | `inventario` | Lotes con vencimiento y estado, filtro por vencer, kardex valorizado por sede, ingreso manual, conteo cíclico por lote, canje, gráficos. | RN-INV-* | todos |
 | Controlados | `controlados` | Libro de control por sede, dispensaciones, balance trimestral. Datos enmascarados sin permiso. | RN-DIS-02/03 | Cumplimiento, Cadena |
+| Productos | (sin vista) | Alta desde el catálogo maestro, presentaciones, precios y punto de reposición por sede. | RN-CUM-01 | todos |
 | Encargos | `encargos` | Pendiente → llegó → avisar → entregado. | RN-COM-01 | todos |
 | Clientes | `clientes` | Ficha, crédito, tratamiento continuo (enmascarado), consentimiento. | RN-CLI-* | todos |
 | CRM y campañas | `crm` | Segmentos (recompra, dormidos, cumpleaños, crédito) solo con consentimiento; mensaje por WhatsApp sin medicamento. | RN-CLI-02 | Cadena |
