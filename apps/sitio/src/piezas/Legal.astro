@@ -1,0 +1,24 @@
+---
+import { EMPRESA } from '../datos';
+import Base from './Base.astro';
+
+const { titulo, descripcion } = Astro.props as { titulo: string; descripcion: string };
+---
+
+<Base titulo={titulo} descripcion={descripcion}>
+  <section class="corta">
+    <div class="ancho">
+      <div class="texto">
+        <p class="miga"><a href="/">Inicio</a> / {titulo}</p>
+        <h1>{titulo}</h1>
+        {!EMPRESA.ruc && (
+          <p class="pendiente">
+            Borrador. Antes de publicar el sitio, un abogado debe revisar este texto y completar el
+            RUC, la dirección y el correo del titular.
+          </p>
+        )}
+        <slot />
+      </div>
+    </div>
+  </section>
+</Base>

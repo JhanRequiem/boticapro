@@ -1,4 +1,6 @@
 import {
+  puedeAdministrar,
+  puedeConfigurar,
   puedeEditarInventario,
   puedeVerControlados,
   puedeVerCostos,
@@ -6,26 +8,37 @@ import {
   puedeVerInventario,
   puedeVerTemperatura,
 } from './permisos';
+import type { Sesion } from './sesion';
 
 interface Vista {
   id: string;
   nombre: string;
   icono?: string;
+  /** El módulo del plan, si no se llama igual que la vista. */
+  modulo?: string;
+  /** Está en todos los planes. */
+  siempre?: boolean;
   /** Quién la ve. Sin esto, todos. */
   si?: (rol: string) => boolean;
 }
 
 /** El menú, en el orden del prototipo. Quien decide de verdad es la API (doc 05 §1). */
 const GRUPOS: { nombre: string; vistas: Vista[] }[] = [
-  { nombre: 'Hoy', vistas: [{ id: 'inicio', nombre: 'Inicio' }] },
+  { nombre: 'Hoy', vistas: [{ id: 'inicio', nombre: 'Inicio', siempre: true }] },
   {
     nombre: 'Operación',
     vistas: [
-      { id: 'venta', nombre: 'Venta', icono: 'pos' },
+      { id: 'venta', nombre: 'Venta', icono: 'pos', modulo: 'pos' },
       { id: 'caja', nombre: 'Caja' },
       { id: 'comprobantes', nombre: 'Comprobantes' },
       { id: 'inventario', nombre: 'Inventario', si: puedeVerInventario },
-      { id: 'productos', nombre: 'Productos', icono: 'sacatalogo', si: puedeEditarInventario },
+      {
+        id: 'productos',
+        nombre: 'Productos',
+        icono: 'sacatalogo',
+        modulo: 'inventario',
+        si: puedeEditarInventario,
+      },
       { id: 'controlados', nombre: 'Controlados', si: puedeVerControlados },
       { id: 'encargos', nombre: 'Encargos' },
     ],
@@ -47,10 +60,34 @@ const GRUPOS: { nombre: string; vistas: Vista[] }[] = [
       { id: 'expediente', nombre: 'Expediente', si: puedeVerExpediente },
     ],
   },
+  {
+    nombre: 'Mi botica',
+    vistas: [
+      {
+        id: 'migracion',
+        nombre: 'Traer inventario',
+        icono: 'samigracion',
+        si: puedeEditarInventario,
+        siempre: true,
+      },
+      { id: 'usuarios', nombre: 'Usuarios y sedes', si: puedeAdministrar, siempre: true },
+      { id: 'config', nombre: 'Configuración', si: puedeConfigurar, siempre: true },
+      { id: 'suscripcion', nombre: 'Mi suscripción', si: puedeAdministrar },
+      { id: 'ayuda', nombre: 'Ayuda', icono: 'sasoporte', siempre: true },
+    ],
+  },
 ];
 
-export const vistasDe = (rol: string) =>
+/** Lo que ve esta sesión: según su rol y según el plan de la botica (RN-PLA-02). */
+export const vistasDe = ({ usuario, modulos, soporte }: Sesion) =>
   GRUPOS.map(({ nombre, vistas }) => ({
     nombre,
-    vistas: vistas.filter(({ si }) => !si || si(rol)),
+    vistas: vistas.filter(
+      ({ id, si, modulo = id, siempre }) =>
+        (!si || si(usuario.rol)) &&
+        (siempre || modulos.includes(modulo)) &&
+        !(soporte && NO_EN_SOPORTE.includes(id)),
+    ),
   }));
+
+const NO_EN_SOPORTE = ['migracion', 'usuarios', 'suscripcion', 'ayuda'];

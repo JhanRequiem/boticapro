@@ -16,6 +16,12 @@ export interface Sesion {
   empresa: string;
   sedeId: string | null;
   sedes: Sede[];
+  /** Entró el equipo de BoticaPro: mira, pero no cambia nada (RN-PLA-03). */
+  soporte: boolean;
+  plan: string;
+  modulos: string[];
+  cuenta: string;
+  pruebaHasta: string | null;
 }
 
 export interface Credenciales {
@@ -31,4 +37,7 @@ export const abrirSesion = (credenciales: Credenciales) =>
 /** Con una venta en curso, la API rechaza el cambio (RN-VEN-02). */
 export const elegirSede = (sedeId: string, ventaEnCurso = false) =>
   pedir<Sesion>('PUT', 'sesion/sede', { sedeId, ...(ventaEnCurso && { ventaEnCurso }) });
+/** El enlace que da la consola al equipo de soporte. Sirve una vez. */
+export const entrarComoSoporte = (pase: string) =>
+  pedir<Sesion>('POST', 'sesion/soporte', { pase });
 export const cerrarSesion = () => pedir<unknown>('DELETE', 'sesion');

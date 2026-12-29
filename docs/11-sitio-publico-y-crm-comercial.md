@@ -91,6 +91,14 @@ Analítica respetuosa de privacidad (sin datos personales en la herramienta de a
 - Formularios publican a `POST /publico/leads` de la API de la consola (rate limit, validación, consentimiento obligatorio para comunicaciones).
 - El sitio no comparte sesión con la app ni con la consola.
 
+### Cómo quedó
+
+- Astro sin islas de React: los formularios y el video son un solo guion de TypeScript (`src/guion/sitio.ts`), más liviano.
+- El sitio tutea, igual que la app. El prototipo trataba de usted.
+- **No se publican** el bloque de clientes, la calificación ni los testimonios: todavía no hay clientes reales. Tampoco «El más elegido»; dice «Recomendado».
+- La medición propia cuenta eventos por página, sin cookies y sin identificar a nadie (`consola.evento_sitio`).
+- Antes de publicar: RUC, dirección y correo del titular en `src/datos.ts`, revisión legal de privacidad y términos, número de WhatsApp, y decidir si el precio incluye IGV (D-08).
+
 ## 7. Criterios de aceptación del sitio
 
 | ID | Criterio |

@@ -1,0 +1,25 @@
+---
+/** El recorrido grabado del producto. Lo único que se baja al abrir la página es la miniatura. */
+---
+
+<section class="fondo" id="video">
+  <div class="ancho">
+    <div class="centro">
+      <h2>Mira BoticaPro funcionando</h2>
+      <p class="tenue">Una venta y lo que pide la inspección, en un minuto. Sin audio, con subtítulos.</p>
+    </div>
+    <div class="reproductor">
+      <button class="pantalla" type="button" data-video="/video/recorrido.mp4" data-subtitulos="/video/recorrido.vtt">
+        <img src="/img/inicio.webp" srcset="/img/inicio-720.webp 720w, /img/inicio.webp 1360w" sizes="(max-width: 980px) 92vw, 940px" width="1360" height="850" alt="" loading="lazy" />
+        <span>
+          <svg width="78" height="78" viewBox="0 0 78 78" aria-hidden="true"><circle cx="39" cy="39" r="39" fill="#0b7a7a" /><path d="M32 25l22 14-22 14z" fill="#fff" /></svg>
+          Ver el recorrido
+        </span>
+      </button>
+      <details style="margin-top:16px">
+        <summary><b>Leer lo que muestra el video</b></summary>
+        <ol class="tenue"><slot /></ol>
+      </details>
+    </div>
+  </div>
+</section>

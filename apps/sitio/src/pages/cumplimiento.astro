@@ -1,0 +1,58 @@
+---
+import Base from '../piezas/Base.astro';
+import Cierre from '../piezas/Cierre.astro';
+import ModuloDe from '../piezas/Modulo.astro';
+import Portada from '../piezas/Portada.astro';
+import type { Modulo } from '../datos';
+
+const PROCESOS: Modulo[] = [
+  { id: 'controlados', img: 'controlados', tema: 'Controlados', titulo: 'Libro de control y balance', puntos: ['Receta especial con vigencia de tres días.', 'Cada entrega anotada con su correlativo, por local.', 'Balance trimestral en hoja A4.'] },
+  { id: 'genericos', img: 'genericos', tema: 'Genéricos', titulo: 'El 30 %, por principio activo', puntos: ['Cuánto genérico tienes por cada marca del listado.', 'Cuántas unidades te faltan comprar.', 'Un pedido a la droguería con lo que falta.'] },
+  { id: 'temperatura', img: 'temperatura', tema: 'Temperatura y humedad', titulo: 'Sin días en blanco', puntos: ['Registro diario por ambiente.', 'Fuera de rango, no se guarda sin la acción correctiva.', 'El inicio avisa si falta el registro de hoy.'] },
+  { id: 'expediente', img: 'expediente', tema: 'Expediente de inspección', titulo: 'Todo junto, listo para imprimir', puntos: ['Controlados, genéricos, temperatura, prohibidos y vencimientos.', 'Lo que falta se dice: no se rellena.', 'Una hoja A4 con lo registrado hasta hoy.'] },
+];
+const NORMAS = [
+  ['DS 023-2001-SA', 'Estupefacientes y psicotrópicos: receta especial, libros de control y balance trimestral.'],
+  ['Ley 32033 y DS 020-2024-SA', 'Al menos 30 % de genéricos por cada medicamento de marca del listado esencial. Exceptúa a las microempresas.'],
+  ['RM 734-2025/MINSA', 'Productos y servicios que una botica no puede vender ni ofrecer.'],
+  ['RM 554-2022/MINSA', 'Manual de Buenas Prácticas de Oficina Farmacéutica: almacenamiento, dispensación y farmacovigilancia.'],
+  ['DS 014-2011-SA, artículo 30', 'Reporte de precios al Observatorio Peruano de Productos Farmacéuticos.'],
+];
+---
+
+<Base titulo="Cumplimiento DIGEMID para boticas" descripcion="Libro de controlados, 30 % de genéricos, temperatura, productos prohibidos, Observatorio y expediente de inspección, al día durante todo el año.">
+  <Portada titulo="Cumplir es haberlo hecho todo el año" miga="Cumplimiento DIGEMID">
+    <p>
+      BoticaPro guarda cuándo se cumplió cada proceso y avisa cuando no. El día de la inspección, el
+      expediente junta lo que ya estaba.
+    </p>
+    <div class="acciones" slot="acciones">
+      <a class="boton" href="/recursos/checklist-inspeccion/">Ver la guía para la inspección</a>
+      <a class="boton borde" href="/demo/">Agendar una demo</a>
+    </div>
+  </Portada>
+  <section class="corta">
+    <div class="ancho">{PROCESOS.map((m) => <ModuloDe {...m} />)}</div>
+  </section>
+  <section class="fondo">
+    <div class="ancho">
+      <h2>Las normas que sigue el sistema</h2>
+      <div class="desliza">
+        <table class="comparacion">
+          <tbody>
+            {NORMAS.map(([norma, texto]) => (
+              <tr>
+                <th scope="row">{norma}</th>
+                <td style="text-align:left">{texto}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="tenue chico" style="margin-top:14px">
+        Es información de referencia, no asesoría legal. Confirma siempre el texto vigente.
+      </p>
+    </div>
+  </section>
+  <Cierre />
+</Base>

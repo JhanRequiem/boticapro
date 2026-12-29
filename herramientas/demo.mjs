@@ -136,6 +136,8 @@ async function abrirApp() {
       PORT: String(puertoConsola),
       DATABASE_URL_CONSOLA: urls.consola,
       CODIGO_DE_PRUEBA: '000000',
+      INTEGRACIONES: 'prueba',
+      TAREAS: 'si',
     },
     'ignore',
   );
@@ -154,10 +156,12 @@ async function abrirApp() {
 
   Clave para todos: Clave-de-prueba-1
 
+  Sitio público: http://localhost:4321
+
   Consola del proveedor: http://localhost:5174
   admin@consola.test, con la misma clave y el código 000000
 
-  SUNAT y la consulta de DNI y RUC son de prueba: nada sale de esta computadora.
+  SUNAT, la consulta de DNI y RUC y el cobro de la suscripción son de prueba: nada sale de esta computadora.
   Clientes para probar: DNI 40404041, RUC 20100070970 y RUC 20000000001 (SUNAT lo rechaza).
 
   Deja esta ventana abierta mientras lo usas. Para cerrarlo, pulsa Ctrl + C.
@@ -168,6 +172,19 @@ async function abrirApp() {
     abrir(vite, argumentos, entorno, 'inherit', carpeta);
   };
   conVite('consola', ['--strictPort'], { API_CONSOLA_URL: apiConsola });
+  const sitio = enRaiz('apps', 'sitio');
+  abrir(
+    join(sitio, 'node_modules', 'astro', 'bin', 'astro.mjs'),
+    // Sin candado: en primer plano, para que se cierre con lo demás.
+    ['dev', '--ignore-lock'],
+    {
+      API_CONSOLA_URL: apiConsola,
+      PUBLIC_URL_APP: 'http://localhost:5173',
+      ASTRO_TELEMETRY_DISABLED: '1',
+    },
+    'ignore',
+    sitio,
+  );
   conVite('web', process.argv.includes('--sin-navegador') ? [] : ['--open'], { API_URL: api });
 }
 

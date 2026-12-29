@@ -1,0 +1,19 @@
+---
+import type { Modulo } from '../datos';
+import Captura from './Captura.astro';
+
+const { id, tema, titulo, puntos, img } = Astro.props as Modulo;
+---
+
+<div class="modulo" id={id}>
+  <div>
+    <span class="tema">{tema}</span>
+    <h2>{titulo}</h2>
+    <ul class="vinetas">{puntos.map((punto) => <li>{punto}</li>)}</ul>
+    <div class="acciones">
+      <a class="boton" href="/registro/">Probar gratis</a>
+      <a class="boton claro" href="/demo/">Ver una demo</a>
+    </div>
+  </div>
+  <Captura img={img} alt={`Pantalla de BoticaPro: ${tema.toLowerCase()}`} />
+</div>

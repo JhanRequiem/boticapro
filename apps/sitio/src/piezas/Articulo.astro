@@ -1,0 +1,16 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { fecha } from './fecha';
+
+const { articulo: a, nivel: Nivel = 'h2' } = Astro.props as {
+  articulo: CollectionEntry<'blog'>;
+  nivel?: 'h2' | 'h3';
+};
+---
+
+<article class="articulo" data-categoria={a.data.categoria}>
+  <span class="tema">{a.data.categoria}</span>
+  <Nivel style="font-size:1.15rem"><a href={`/blog/${a.id}/`}>{a.data.titulo}</a></Nivel>
+  <p class="tenue">{a.data.resumen}</p>
+  <p class="tenue chico"><time datetime={a.data.fecha.toISOString().slice(0, 10)}>{fecha(a.data.fecha)}</time></p>
+</article>

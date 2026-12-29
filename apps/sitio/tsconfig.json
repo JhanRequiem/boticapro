@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.react.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist-types", "types": ["astro/client"] },
+  "include": ["src/datos.ts", "src/guion", "src/piezas/fecha.ts"]
+}

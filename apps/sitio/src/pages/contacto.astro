@@ -1,0 +1,32 @@
+---
+import Base from '../piezas/Base.astro';
+import Formulario from '../piezas/Formulario.astro';
+---
+
+<Base titulo="Contacto" descripcion="Escríbenos tu consulta sobre BoticaPro y te respondemos por correo o por WhatsApp, como prefieras.">
+  <section class="corta">
+    <div class="ancho dos">
+      <div>
+        <p class="miga"><a href="/">Inicio</a> / Contacto</p>
+        <h1>Hablemos</h1>
+        <p class="tenue guia">
+          Cuéntanos qué necesitas y te respondemos. Si ya usas BoticaPro, es más rápido desde
+          «Ayuda», dentro del sistema.
+        </p>
+      </div>
+      <Formulario ruta="leads" formulario="contacto" boton="Enviar">
+        <label class="campo">Nombre <input name="nombre" required autocomplete="name" /></label>
+        <div class="par">
+          <label class="campo">Correo <input name="correo" type="email" autocomplete="email" /></label>
+          <label class="campo">WhatsApp <input name="whatsapp" inputmode="tel" autocomplete="tel" /></label>
+        </div>
+        <p class="tenue chico">Basta uno de los dos.</p>
+        <label class="campo">Mensaje <textarea name="mensaje" rows="5" required maxlength="2000"></textarea></label>
+        <Fragment slot="listo">
+          <h3>Recibimos tu mensaje</h3>
+          <p>Te responderemos por el medio que nos dejaste.</p>
+        </Fragment>
+      </Formulario>
+    </div>
+  </section>
+</Base>

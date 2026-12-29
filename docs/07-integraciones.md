@@ -14,7 +14,7 @@ Toda integración externa va detrás de una **interfaz propia** en `apps/api/src
 | **WhatsApp** | Campañas y aviso de encargos. | Fase 1: enlace `wa.me` con mensaje prellenado. Después: API oficial de WhatsApp Business con plantillas aprobadas. | — |
 | **Impresora térmica 80 mm** | Ticket. | Impresión del navegador con hoja de estilo de 80 mm. | — |
 | **Lector de código de barras** | Venta sin mouse. | Teclado (el lector escribe y envía Enter). | — |
-| **Video del sitio** | Demostraciones. | Embebido de YouTube o Vimeo con carga diferida. | Ver doc 11. |
+| **Video del sitio** | Demostraciones. | Hoy, un archivo propio (`apps/sitio/public/video`) que se baja al tocarlo. YouTube o Vimeo siguen abiertos (D-11). | Ver doc 11. |
 
 ## Normativa que el sistema implementa (para consultar, no para memorizar)
 - Ley 29459 y DS 014-2011-SA: establecimientos farmacéuticos.
@@ -27,3 +27,7 @@ Toda integración externa va detrás de una **interfaz propia** en `apps/api/src
 - Manual de Buenas Prácticas de Oficina Farmacéutica: registro de temperatura y humedad.
 
 Antes de implementar un módulo de cumplimiento, el responsable confirma el texto vigente de su norma. Los números de este paquete son referencia, no asesoría legal.
+
+## Cambio de SUNAT para 2027
+
+SUNAT publicó que en 2027 el plazo de envío de los comprobantes baja de siete a tres días calendario, y que cada nota de crédito modifica un solo comprobante ([cambios para 2027](https://cpe.sunat.gob.pe/cambios-para-2027), revisado el 28 de diciembre de 2026). Aquí cada nota ya corrige un comprobante y el envío sale al cobrar. Al contratar el PSE u OSE hay que confirmar la fecha y los plazos con él.

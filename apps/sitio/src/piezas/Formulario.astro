@@ -1,0 +1,41 @@
+---
+interface Props {
+  /** La ruta pública de la consola: leads, registro o reclamos. */
+  ruta: 'leads' | 'registro' | 'reclamos';
+  /** Qué formulario es, para el CRM. */
+  formulario?: 'demo' | 'recurso' | 'contacto';
+  recurso?: string;
+  boton: string;
+  /** Pide permiso para campañas. Nunca viene marcado (Ley 29733). */
+  consentimiento?: boolean;
+}
+const { ruta, formulario, recurso, boton, consentimiento = true } = Astro.props;
+---
+
+<div class="formulario">
+  <form data-ruta={ruta} method="post">
+    {formulario && <input type="hidden" name="formulario" value={formulario} />}
+    {recurso && <input type="hidden" name="recurso" value={recurso} />}
+    <slot />
+    <label class="trampa" aria-hidden="true">
+      No llenes esta casilla <input name="sitioWeb" tabindex="-1" autocomplete="off" />
+    </label>
+    {
+      consentimiento && (
+        <label class="casilla">
+          <input type="checkbox" name="consiente" />
+          <span>
+            Acepto recibir novedades de BoticaPro por correo o WhatsApp. Es opcional y puedo darme de
+            baja cuando quiera.
+          </span>
+        </label>
+      )
+    }
+    <p role="alert"></p>
+    <button class="boton" type="submit">{boton}</button>
+    <p class="tenue chico" style="margin:12px 0 0">
+      Usamos tus datos para responderte. Lee la <a href="/legal/privacidad/">política de privacidad</a>.
+    </p>
+  </form>
+  <div data-listo hidden tabindex="-1"><slot name="listo" /></div>
+</div>

@@ -11,37 +11,37 @@ import { Expediente } from './cumplimiento/Expediente';
 import { Genericos } from './cumplimiento/Genericos';
 import { Observatorio } from './cumplimiento/Observatorio';
 import { Temperatura } from './cumplimiento/Temperatura';
+import { Ayuda } from './cuenta/Ayuda';
+import { Configuracion } from './cuenta/Configuracion';
+import { Franja } from './cuenta/Franja';
+import { Migracion } from './cuenta/Migracion';
+import { Suscripcion } from './cuenta/Suscripcion';
+import { Usuarios } from './cuenta/Usuarios';
 import { Hoy } from './Hoy';
 import logo from './img/logo-blanco.png';
 import { Inventario } from './inventario/Inventario';
 import { Productos } from './inventario/Productos';
-import { puedeVerInventario } from './permisos';
+import { puedeAdministrar, puedeVerInventario, ROLES } from './permisos';
 import type { Sesion } from './sesion';
 import { useAccion } from './useAccion';
 import { useVenta } from './venta/useVenta';
 import { Venta } from './venta/PuntoDeVenta';
 import { vistasDe } from './vistas';
 
-const ROLES: Record<string, string> = {
-  cajero: 'Cajero',
-  quimico_farmaceutico: 'Químico farmacéutico',
-  director_tecnico: 'Director técnico',
-  administrador: 'Administrador',
-  dueno: 'Dueño',
-};
-
 interface Props {
   sesion: Sesion;
   alElegirSede: (sedeId: string, ventaEnCurso?: boolean) => Promise<void>;
   alSalir: () => Promise<void>;
+  /** Vuelve a leer la sesión: cambió el plan o el estado de la cuenta. */
+  alRecargar: () => Promise<void>;
 }
 
-export function Inicio({ sesion, alElegirSede, alSalir }: Props) {
+export function Inicio({ sesion, alElegirSede, alSalir, alRecargar }: Props) {
   const { usuario, empresa, sedes, sedeId } = sesion;
   const { rol } = usuario;
   const { ocupado, mensaje, ejecutar } = useAccion();
   const sede = sedes.find(({ id }) => id === sedeId)?.nombre;
-  const grupos = vistasDe(rol);
+  const grupos = vistasDe(sesion);
   const [vista, ir] = useVista(grupos.flatMap(({ vistas }) => vistas.map(({ id }) => id)));
   // Vive aquí para no perderla al mirar otra pantalla.
   const venta = useVenta();
@@ -76,6 +76,11 @@ export function Inicio({ sesion, alElegirSede, alSalir }: Props) {
     genericos: () => <Genericos alPedir={() => ir('compras')} />,
     temperatura: () => <Temperatura rol={rol} />,
     expediente: () => <Expediente />,
+    migracion: () => <Migracion />,
+    usuarios: () => <Usuarios yo={usuario.id} />,
+    config: () => <Configuracion />,
+    suscripcion: () => <Suscripcion alCambiar={alRecargar} />,
+    ayuda: () => <Ayuda />,
   };
 
   return (
@@ -94,6 +99,12 @@ export function Inicio({ sesion, alElegirSede, alSalir }: Props) {
       }))}
       vista={vista}
       alElegir={ir}
+      franja={
+        <Franja
+          sesion={sesion}
+          alPagar={puedeAdministrar(rol) ? () => ir('suscripcion') : undefined}
+        />
+      }
       cabecera={
         <>
           {sedes.length > 1 ? (

@@ -16,6 +16,20 @@ const DIA_VACIO = {
   pendientes: [],
 };
 
+/** La cuenta de una botica al día con todos los módulos, salvo que la prueba diga otra cosa. */
+const CUENTA = {
+  soporte: false,
+  plan: 'Cadena',
+  cuenta: 'activa',
+  pruebaHasta: null,
+  modulos:
+    'pos comprobantes inventario encargos clientes caja proveedores compras cuentaspagar controlados observatorio genericos temperatura expediente panel reportes crm traslados suscripcion'.split(
+      ' ',
+    ),
+};
+const esSesion = (cuerpo: unknown): cuerpo is object =>
+  typeof cuerpo === 'object' && cuerpo !== null && 'sedes' in cuerpo && 'usuario' in cuerpo;
+
 export type Respuesta = [estado: number, cuerpo?: unknown] | 'sin red';
 
 /** Contesta como la API: cada ruta gasta sus respuestas en orden y repite la última. */
@@ -31,7 +45,8 @@ export function conApi(rutas: Record<string, Respuesta[]>) {
     if (!respuestas) throw new Error(`Petición inesperada: ${ruta}`);
     const respuesta = respuestas.length > 1 ? respuestas.shift()! : respuestas[0]!;
     if (respuesta === 'sin red') throw new TypeError('Failed to fetch');
-    const [estado, cuerpo] = respuesta;
+    const [estado, crudo] = respuesta;
+    const cuerpo = esSesion(crudo) ? { ...CUENTA, ...crudo } : crudo;
     return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status: estado });
   });
   render(<App />);

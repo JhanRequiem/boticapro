@@ -11,6 +11,9 @@ interface Resumen {
     detalle: string;
     vista: string;
   }[];
+  avisos: { titulo: string; cuerpo: string }[];
+  /** Solo para quien configura la botica. */
+  hitos: Record<string, string | null> | null;
 }
 
 const URGENCIAS = {
@@ -53,6 +56,12 @@ export function Hoy({
         Hola, {nombre}
       </Titulo>
       <Falla mensaje={falla} />
+      {datos?.avisos?.map(({ titulo, cuerpo }) => (
+        <p className="nota comunicado" key={titulo}>
+          <b>{titulo}</b> {cuerpo}
+        </p>
+      ))}
+      {datos?.hitos && <PrimerosPasos hitos={datos.hitos} alIr={alIr} />}
       {hoy && (
         <Indicadores
           de={[
@@ -103,5 +112,56 @@ export function Hoy({
         </section>
       )}
     </>
+  );
+}
+
+const PASOS: [hito: string, nombre: string, vista: string][] = [
+  ['series', 'Cuenta y series de comprobantes', 'config'],
+  ['director', 'Director técnico con colegiatura', 'usuarios'],
+  ['inventario', 'Inventario inicial con lotes y vencimientos', 'migracion'],
+  ['turno', 'Primer turno de caja', 'caja'],
+  ['comprobante', 'Primer comprobante', 'venta'],
+  ['temperatura', 'Primer registro de temperatura', 'temperatura'],
+  ['observatorio', 'Primer archivo del Observatorio', 'observatorio'],
+];
+
+/** Lo que falta para operar. Cada paso se marca solo cuando ocurre; al completarse, desaparece. */
+function PrimerosPasos({
+  hitos,
+  alIr,
+}: {
+  hitos: Record<string, string | null>;
+  alIr: (vista: string) => void;
+}) {
+  const hechos = PASOS.filter(([hito]) => hitos[hito]).length;
+  // Con el primer comprobante la botica ya opera: lo demás lo recuerda «Lo que hay que resolver».
+  if (hitos.comprobante && hitos.inventario) return null;
+  return (
+    <section className="tarjeta ancha">
+      <h2>
+        Primeros pasos <Etiqueta>{`${hechos} de ${PASOS.length}`}</Etiqueta>
+      </h2>
+      <ul className="lista">
+        {PASOS.map(([hito, nombre, vista]) => (
+          <li key={hito}>
+            <span>
+              <Etiqueta tono={hitos[hito] ? 'bien' : undefined}>
+                {hitos[hito] ? 'Listo' : 'Falta'}
+              </Etiqueta>{' '}
+              {nombre}
+            </span>
+            {!hitos[hito] && (
+              <button
+                className="boton chico"
+                aria-label={`Ir a: ${nombre}`}
+                onClick={() => alIr(vista)}
+              >
+                Ir
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

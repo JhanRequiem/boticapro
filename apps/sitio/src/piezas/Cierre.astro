@@ -1,0 +1,20 @@
+---
+import { WHATSAPP } from '../datos';
+---
+
+<section>
+  <div class="ancho">
+    <div class="cierre oscuro">
+      <div>
+        <h2>¿Tu botica está lista para la próxima inspección?</h2>
+        <p class="tenue">Prueba 14 días con tus propios productos.</p>
+      </div>
+      <div class="acciones">
+        <a class="boton" href="/registro/">Crear mi cuenta gratis</a>
+        <a class="boton borde" data-whatsapp={WHATSAPP} href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener">
+          Escribir por WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

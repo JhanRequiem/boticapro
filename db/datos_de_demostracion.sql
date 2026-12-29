@@ -254,3 +254,79 @@ SELECT a.tenant_id, a.sede_id, a.id, ((app.hoy_lima() - d) + time '08:20' + rand
        '30000000-0000-0000-0000-000000000003'
   FROM app.ambiente a CROSS JOIN generate_series(1, 40) d
  WHERE NOT (a.nombre = 'Almacén' AND d = 9);
+
+-- ---------------------------------------------------------------- la consola del proveedor
+-- Cuentas, contactos y pedidos de ayuda inventados: todos dicen «Demostración».
+UPDATE consola.cuenta SET alta_en = now() - interval '7 months';
+-- Dos sedes no caben en el plan de una: San Martín pasa a Cadena, que además trae los traslados.
+UPDATE consola.cuenta SET plan_codigo = 'cadena' WHERE tenant_id = '10000000-0000-0000-0000-000000000001';
+
+CREATE TEMP TABLE _cuenta AS
+SELECT x.ruc, x.dias, x.estado, consola.botica_crear(jsonb_build_object(
+         'ruc', x.ruc, 'razonSocial', x.nombre || ' S.A.C.', 'nombreComercial', x.nombre, 'direccion', x.distrito, 'plan', x.plan,
+         'nombre', 'QF. ' || x.distrito || ' Demostración', 'documento', x.documento, 'correo', x.correo,
+         'colegiatura', 'CQFP 9' || x.documento,
+         'hashClave', (SELECT hash_clave FROM app.usuario ORDER BY id LIMIT 1))) AS id
+  FROM (VALUES
+ ('20609988771','Botica Demostración Rosales','Surco','71110001','cumplimiento','rosales@demostracion.test',9,'prueba'),
+ ('20612233447','Botica Demostración El Sol','Ate','71110002','botica','elsol@demostracion.test',1,'prueba'),
+ ('20554433228','Botica Demostración Lucero','Callao','71110003','botica','lucero@demostracion.test',95,'activa'))
+    AS x(ruc, nombre, distrito, documento, plan, correo, dias, estado);
+UPDATE consola.cuenta c SET estado = n.estado, alta_en = now() - n.dias * interval '1 day',
+       prueba_hasta = app.hoy_lima() + 14 - n.dias
+  FROM _cuenta n WHERE n.id = c.tenant_id;
+
+INSERT INTO consola.medio_pago (tenant_id, token_pasarela, marca, ultimos4, vence_mes, vence_anio)
+SELECT t.id, t.token, t.marca, t.ultimos4, extract(month FROM t.vence), extract(year FROM t.vence)
+  FROM (SELECT '10000000-0000-0000-0000-000000000001'::uuid AS id, 'demo_a' AS token, 'Visa' AS marca, '4242' AS ultimos4, now() + interval '2 years' AS vence
+        UNION ALL SELECT '10000000-0000-0000-0000-000000000002', 'demo_b', 'Mastercard', '5454', now() + interval '1 month'
+        UNION ALL SELECT id, 'demo_c_rechaza', 'Visa', '0002', now() + interval '1 year' FROM _cuenta WHERE estado = 'activa') t;
+-- Los meses anteriores. El de este mes lo cobra la propia consola al arrancar.
+INSERT INTO consola.cobro (tenant_id, periodo, monto, estado, intentos, creado_en, pagado_en, ultimo_intento_en, referencia)
+SELECT x.id, to_char(m, 'YYYYMM'), x.monto, 'pagado', 1, m, m, m, 'DEMO-' || to_char(m, 'YYYYMM')
+  FROM (SELECT '10000000-0000-0000-0000-000000000001'::uuid AS id, 297 AS monto, 6 AS meses
+        UNION ALL SELECT '10000000-0000-0000-0000-000000000002', 297, 5
+        UNION ALL SELECT id, 79, 2 FROM _cuenta WHERE estado = 'activa') x
+ CROSS JOIN generate_series(1, 6) n
+ CROSS JOIN LATERAL (SELECT date_trunc('month', app.hoy_lima()) - n * interval '1 month' AS m) f
+ WHERE n <= x.meses;
+
+INSERT INTO consola.lead (nombre, correo, whatsapp, botica, distrito, sedes, sistema_actual, formulario, etapa, motivo_perdida, puntaje,
+                          utm_source, utm_campaign, pagina_entrada, consiente_comunicaciones, consentimiento_en, responsable_id,
+                          proximo_paso_el, tenant_id, mensaje, recurso, creado_en, etapa_desde)
+SELECT x.nombre || ' Demostración', lower(replace(x.nombre, ' ', '')) || '@demostracion.test', x.whatsapp, x.botica, x.distrito, x.sedes, x.usa,
+       x.formulario, x.etapa, x.perdida, x.puntaje, x.fuente, x.campana, x.pagina, x.consiente, CASE WHEN x.consiente THEN now() END,
+       '60000000-0000-0000-0000-000000000004', app.hoy_lima() + x.paso, CASE WHEN x.etapa = 'prueba' THEN (SELECT id FROM _cuenta WHERE ruc = '20609988771')
+       WHEN x.etapa = 'ganado' THEN (SELECT id FROM _cuenta WHERE estado = 'activa') END,
+       x.mensaje, x.recurso, now() - x.dias * interval '1 day', now() - least(x.dias, 5) * interval '1 day'
+  FROM (VALUES
+ ('Ana','900 000 001','Botica Demostración Norte','Comas',1,'Cuaderno y Excel','demo','nuevo',NULL,70,'google','observatorio-precios','/cumplimiento',true,NULL::int,1,NULL,NULL),
+ ('Beto','900 000 002','Botica Demostración Sur','Villa El Salvador',4,'Otro sistema','demo','demo_agendada',NULL,90,'google','cadenas','/cadenas',true,0,4,NULL,NULL),
+ ('Carmen','900 000 003','Botica Demostración Centro','Breña',1,'Cuaderno','contacto','contactado',NULL,55,'facebook','lanzamiento','/precios',false,2,3,'¿Puedo traer mi inventario desde Excel?',NULL),
+ ('Dora',NULL,NULL,'Arequipa',NULL,NULL,'recurso','suscriptor',NULL,15,'google',NULL,'/blog/observatorio-precios',true,NULL,8,NULL,'checklist-inspeccion'),
+ ('Elio','900 000 005','Botica Demostración Rosales','Surco',1,'Ninguno','prueba','prueba',NULL,80,NULL,NULL,'/',true,3,9,NULL,NULL),
+ ('Fina','900 000 006','Botica Demostración Lucero','Callao',1,'Excel','demo','ganado',NULL,75,'google','observatorio-precios','/precios',true,NULL,40,NULL,NULL),
+ ('Gino','900 000 007','Botica Demostración Oeste','San Miguel',2,'Otro sistema','prospeccion','demo_hecha',NULL,65,NULL,NULL,NULL,false,-1,12,NULL,NULL),
+ ('Hilda','900 000 008','Botica Demostración Este','Ate',1,'Otro sistema','demo','perdido','Se queda con su sistema por el precio',50,'facebook','lanzamiento','/precios',true,NULL,20,NULL,NULL))
+   AS x(nombre, whatsapp, botica, distrito, sedes, usa, formulario, etapa, perdida, puntaje, fuente, campana, pagina, consiente, paso, dias, mensaje, recurso);
+INSERT INTO consola.lead_actividad (lead_id, tipo, detalle, operador_id, creado_en)
+SELECT id, 'whatsapp', 'Se le escribió para coordinar', '60000000-0000-0000-0000-000000000004', creado_en + interval '20 minutes'
+  FROM consola.lead WHERE etapa NOT IN ('nuevo', 'suscriptor');
+INSERT INTO consola.aviso (operador_id, lead_id, texto)
+SELECT responsable_id, id, 'Contacto nuevo: ' || botica FROM consola.lead WHERE etapa = 'nuevo';
+INSERT INTO consola.evento_sitio (tipo, pagina, creado_en)
+SELECT CASE n % 9 WHEN 0 THEN 'whatsapp' WHEN 1 THEN 'precios' ELSE 'visita' END, '/', now() - n * interval '3 hours' FROM generate_series(1, 220) n;
+
+WITH t AS (
+  INSERT INTO consola.ticket (tenant_id, asunto, categoria, prioridad, estado, autor, creado_en, respondido_en) VALUES
+   ('10000000-0000-0000-0000-000000000001','¿Cómo anulo una boleta de ayer?','comprobantes','media','respondido','QF. Rosa Mendoza',now() - interval '2 days',now() - interval '47 hours 20 minutes'),
+   ('10000000-0000-0000-0000-000000000001','La ticketera imprime muy claro','configuracion','baja','abierto','Carla Ibáñez',now() - interval '3 hours',NULL)
+  RETURNING id, asunto, autor, creado_en, respondido_en)
+INSERT INTO consola.ticket_mensaje (ticket_id, de_botica, autor, texto, creado_en)
+SELECT id, true, autor, asunto, creado_en FROM t
+UNION ALL
+SELECT id, false, 'Soporte de prueba', 'Entra a la venta, abre el comprobante y elige «Anular».', respondido_en
+  FROM t WHERE respondido_en IS NOT NULL;
+INSERT INTO consola.comunicado (titulo, cuerpo, hasta, operador_id) VALUES
+ ('Bienvenida a BoticaPro','Este es un aviso de demostración: aquí llegan las novedades del sistema.', app.hoy_lima() + 30, '60000000-0000-0000-0000-000000000001');
+DROP TABLE _cuenta;

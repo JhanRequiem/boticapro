@@ -1,0 +1,23 @@
+---
+import Base from '../../../piezas/Base.astro';
+import FormularioGuia from '../../../piezas/FormularioGuia.astro';
+---
+
+<Base titulo="Guía para la inspección de tu botica" descripcion="Una hoja para imprimir y marcar: controlados, temperatura, vencimientos, genéricos, productos prohibidos y Observatorio.">
+  <section class="corta">
+    <div class="ancho dos">
+      <div>
+        <p class="miga"><a href="/">Inicio</a> / Guía para la inspección</p>
+        <h1>Revisa tu botica antes de que lo haga el inspector</h1>
+        <p class="tenue guia">Una hoja para imprimir y marcar, con un bloque por proceso:</p>
+        <ul class="vinetas">
+          <li>Personal y documentos a la vista</li>
+          <li>Controlados</li>
+          <li>Temperatura, humedad y vencimientos</li>
+          <li>Genéricos, prohibidos y precios</li>
+        </ul>
+      </div>
+      <FormularioGuia />
+    </div>
+  </section>
+</Base>

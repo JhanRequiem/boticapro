@@ -101,8 +101,8 @@ export function Genericos({ alPedir }: { alPedir: () => void }) {
         ]}
       />
       <p className="tenue">
-        Se mide sobre las unidades en estante que no están vencidas. Confirma con tu director
-        técnico si la norma vigente pide medirlo de otra forma.
+        Se mide sobre las unidades en estante que no están vencidas. El DS 020-2024-SA exceptúa a
+        las microempresas: confirma con tu contador si la tuya lo es.
       </p>
     </>
   );
