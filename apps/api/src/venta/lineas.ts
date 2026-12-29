@@ -18,6 +18,11 @@ import type { Rol } from '../plataforma/sesiones.js';
 import { esUuid } from '../plataforma/uuid.js';
 
 export interface Receta {
+  /** «especial»: producto controlado, con su libro (RN-DIS-02). */
+  tipo: 'simple' | 'especial';
+  numeroReceta: string | null;
+  diagnostico: string | null;
+  adquiriente: string | null;
   pacienteNombre: string;
   pacienteDocumento: string | null;
   prescriptorNombre: string;
@@ -41,6 +46,8 @@ export interface Linea {
   precio: string;
   afectacionIgv: AfectacionIgv;
   receta: Receta | null;
+  /** En qué libro se asienta, si es un controlado. */
+  libro: string | null;
 }
 
 export function leerLineas(valor: unknown): LineaPedida[] {
@@ -80,6 +87,7 @@ export async function prepararLineas(
     condicionVenta: string;
     prohibido: boolean;
     motivo: string | null;
+    libro: string | null;
     vendible: boolean;
   }>`
     SELECT pr.id, p.id AS "productoId", p.nombre AS producto,
@@ -87,6 +95,7 @@ export async function prepararLineas(
            coalesce(m.afectacion_igv, 'gravado') AS "afectacionIgv",
            coalesce(m.condicion_venta, 'sin_receta') AS "condicionVenta",
            p.prohibido OR coalesce(m.prohibido, false) AS prohibido, m.motivo_prohibicion AS motivo,
+           m.tipo_fiscalizado AS libro,
            p.activo AND pr.activa AS vendible
       FROM app.presentacion pr
       JOIN app.producto p ON p.id = pr.producto_id
@@ -109,12 +118,13 @@ export async function prepararLineas(
       factor: fila.factor,
       precio: fila.precio,
       afectacionIgv: fila.afectacionIgv,
+      libro: fila.libro,
       receta: revisarReceta(fila.condicionVenta, fila.producto, receta, rol),
     };
   });
 }
 
-/** RN-DIS-01. Los controlados necesitan además su libro: llegan con F3-02. */
+/** RN-DIS-01 y RN-DIS-02: la especial pide más datos y vence a los tres días. */
 function revisarReceta(
   condicion: string,
   producto: string,
@@ -130,17 +140,13 @@ function revisarReceta(
       ),
     );
   }
-  if (condicion === 'receta_especial') {
-    throw new ConflictException(
-      cuerpoDeError(
-        'CONTROLADO_NO_DISPONIBLE',
-        `${producto} es un controlado. Se podrá vender cuando esté listo el libro de control`,
-      ),
-    );
-  }
+  const especial = condicion === 'receta_especial';
   if (!receta) {
     throw new BadRequestException(
-      cuerpoDeError('RECETA_REQUERIDA', `${producto} se vende con receta. Escribe sus datos`),
+      cuerpoDeError(
+        'RECETA_REQUERIDA',
+        `${producto} se vende con receta${especial ? ' especial' : ''}. Escribe sus datos`,
+      ),
     );
   }
   const datos = campos(receta);
@@ -148,13 +154,51 @@ function revisarReceta(
   if (fechaEmision > fechaNegocio(new Date())) {
     throw datosInvalidos('La fecha de la receta no puede ser futura');
   }
+  if (especial) {
+    const comunes = {
+      tipo: 'especial' as const,
+      numeroReceta: leerTexto(datos.numeroReceta, 'Escribe el número de la receta especial', 40),
+      pacienteDocumento: leerTexto(
+        datos.pacienteDocumento,
+        'Escribe el documento del paciente',
+        15,
+      ),
+      diagnostico: leerTexto(datos.diagnostico, 'Escribe el diagnóstico'),
+      adquiriente: leerTexto(datos.adquiriente, 'Escribe quién recoge el producto'),
+      ...firmada(datos, fechaEmision),
+    };
+    if (diasEntre(fechaEmision, fechaNegocio(new Date())) > VIGENCIA_RECETA_ESPECIAL) {
+      throw new ConflictException(
+        cuerpoDeError(
+          'RECETA_VENCIDA',
+          `La receta especial vale ${VIGENCIA_RECETA_ESPECIAL} días desde su emisión y esta ya venció`,
+        ),
+      );
+    }
+    return comunes;
+  }
   const documento = leerOpcional(datos.pacienteDocumento, 'Revisa el DNI del paciente');
   if (documento && !/^\d{8}$/.test(documento)) {
     throw datosInvalidos('El DNI del paciente tiene 8 dígitos');
   }
   return {
-    pacienteNombre: leerTexto(datos.pacienteNombre, 'Escribe el nombre del paciente'),
+    tipo: 'simple',
+    numeroReceta: null,
+    diagnostico: null,
+    adquiriente: null,
     pacienteDocumento: documento,
+    ...firmada(datos, fechaEmision),
+  };
+}
+
+/** Desde su emisión (DS 023-2001-SA). La base lo vuelve a comprobar al asentar. */
+const VIGENCIA_RECETA_ESPECIAL = 3;
+const diasEntre = (desde: string, hasta: string) =>
+  (Date.parse(hasta) - Date.parse(desde)) / 86_400_000;
+
+function firmada(datos: Record<string, unknown>, fechaEmision: string) {
+  return {
+    pacienteNombre: leerTexto(datos.pacienteNombre, 'Escribe el nombre del paciente'),
     prescriptorNombre: leerTexto(datos.prescriptorNombre, 'Escribe el médico que firma la receta'),
     prescriptorColegiatura: leerTexto(
       datos.prescriptorColegiatura,

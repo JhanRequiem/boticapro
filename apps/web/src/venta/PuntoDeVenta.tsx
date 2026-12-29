@@ -123,7 +123,7 @@ export function Venta({ rol, sedeId, venta }: Props) {
       const { producto, presentacion } = opcion;
       const yaEsta = lineas.find(({ presentacionId }) => presentacionId === presentacion.id);
       if (
-        producto.condicionVenta === 'receta' &&
+        (producto.condicionVenta === 'receta' || producto.condicionVenta === 'receta_especial') &&
         !receta &&
         !yaEsta &&
         puedeDispensar(rol) &&
@@ -325,6 +325,7 @@ export function Venta({ rol, sedeId, venta }: Props) {
       {ventana?.tipo === 'receta' && (
         <PedirReceta
           producto={ventana.opcion.producto.nombre}
+          especial={ventana.opcion.producto.condicionVenta === 'receta_especial'}
           alCerrar={cerrarVentana}
           alAceptar={async (receta) => {
             // Se revisa en la API antes de cerrar la ventana, para no perder lo escrito.

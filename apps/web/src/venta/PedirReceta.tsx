@@ -6,6 +6,8 @@ import type { Receta } from './venta';
 
 interface Props {
   producto: string;
+  /** Un controlado: receta especial, que se retiene. */
+  especial?: boolean;
   alCerrar: () => void;
   alAceptar: (receta: Receta) => Promise<void>;
 }
@@ -18,11 +20,11 @@ const VACIA: Receta = {
   fechaEmision: '',
 };
 
-export function PedirReceta({ producto, alCerrar, alAceptar }: Props) {
+export function PedirReceta({ producto, especial, alCerrar, alAceptar }: Props) {
   const [receta, setReceta] = useState(VACIA);
   const { ocupado, mensaje, ejecutar } = useAccion();
   const de = (campo: keyof Receta) => ({
-    value: receta[campo],
+    value: receta[campo] ?? '',
     alCambiar: (valor: string) => setReceta({ ...receta, [campo]: valor }),
   });
 
@@ -32,14 +34,32 @@ export function PedirReceta({ producto, alCerrar, alAceptar }: Props) {
   }
 
   return (
-    <Dialogo titulo={`Receta para ${producto}`} alCerrar={ocupado ? undefined : alCerrar}>
+    <Dialogo
+      titulo={`Receta ${especial ? 'especial ' : ''}para ${producto}`}
+      alCerrar={ocupado ? undefined : alCerrar}
+    >
       <form onSubmit={enviar}>
+        {especial && (
+          <>
+            <p className="nota aviso">
+              Es un controlado. La receta especial vale 3 días desde su emisión y se queda en la
+              botica. El asiento del libro se anota recién al cobrar.
+            </p>
+            <Campo etiqueta="Número de la receta especial" {...de('numeroReceta')} />
+          </>
+        )}
         <Campo etiqueta="Paciente" {...de('pacienteNombre')} />
         <Campo
-          etiqueta="DNI del paciente (si lo hay)"
-          inputMode="numeric"
+          etiqueta={especial ? 'Documento del paciente' : 'DNI del paciente (si lo hay)'}
+          inputMode={especial ? 'text' : 'numeric'}
           {...de('pacienteDocumento')}
         />
+        {especial && (
+          <>
+            <Campo etiqueta="Diagnóstico" {...de('diagnostico')} />
+            <Campo etiqueta="Quién recoge el producto" {...de('adquiriente')} />
+          </>
+        )}
         <Campo etiqueta="Médico que firma" {...de('prescriptorNombre')} />
         <div className="dos-columnas">
           <Campo etiqueta="Colegiatura (CMP)" {...de('prescriptorColegiatura')} />

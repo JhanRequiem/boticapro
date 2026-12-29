@@ -71,6 +71,7 @@ const base = new PostgreSql({
   onError: (error) => mensajes.push(String(error)),
 });
 
+const urls = {};
 const hijos = [];
 let cerrando = false;
 try {
@@ -87,6 +88,7 @@ try {
 
 async function cargarDatos() {
   const claveApi = randomBytes(16).toString('hex');
+  const claveConsola = randomBytes(16).toString('hex');
   const cliente = base.getPgClient('boticapro_demo', '127.0.0.1');
   await cliente.connect();
   for (const archivo of (await readdir(enRaiz('db', 'migraciones'))).sort()) {
@@ -96,8 +98,12 @@ async function cargarDatos() {
     await cliente.query(sinOrdenesDePsql(await readFile(enRaiz('db', archivo), 'utf8')));
   }
   await cliente.query(`ALTER ROLE boticapro_app LOGIN PASSWORD '${claveApi}'`);
+  await cliente.query(`ALTER ROLE boticapro_consola LOGIN PASSWORD '${claveConsola}'`);
   await cliente.end();
-  process.env.DATABASE_URL = `postgres://boticapro_app:${claveApi}@127.0.0.1:${base.options.port}/boticapro_demo`;
+  const url = (rol, clave) =>
+    `postgres://${rol}:${clave}@127.0.0.1:${base.options.port}/boticapro_demo`;
+  urls.api = url('boticapro_app', claveApi);
+  urls.consola = url('boticapro_consola', claveConsola);
 }
 
 /** `\set nombre 'valor'` y `:'nombre'` los entiende psql, no el servidor. */
@@ -112,11 +118,29 @@ function sinOrdenesDePsql(sql) {
 }
 
 async function abrirApp() {
-  const puertoApi = await puertoLibre();
+  // La botica y la consola son dos programas aparte, cada uno con su rol de base de datos.
+  const [puertoApi, puertoConsola] = [await puertoLibre(), await puertoLibre()];
   const api = `http://127.0.0.1:${puertoApi}`;
-  const entorno = { PORT: String(puertoApi), INTEGRACIONES: 'prueba' };
-  abrir(enRaiz('apps', 'api', 'dist', 'main.js'), [], entorno, 'ignore');
+  const apiConsola = `http://127.0.0.1:${puertoConsola}`;
+  const compilado = enRaiz('apps', 'api', 'dist');
+  abrir(
+    join(compilado, 'main.js'),
+    [],
+    { PORT: String(puertoApi), DATABASE_URL: urls.api, INTEGRACIONES: 'prueba' },
+    'ignore',
+  );
+  abrir(
+    join(compilado, 'main-consola.js'),
+    [],
+    {
+      PORT: String(puertoConsola),
+      DATABASE_URL_CONSOLA: urls.consola,
+      CODIGO_DE_PRUEBA: '000000',
+    },
+    'ignore',
+  );
   await responde(`${api}/salud`);
+  await responde(`${apiConsola}/salud`);
 
   console.log(`
   BoticaPro está listo. Se abrirá en tu navegador (usa Chrome o Edge).
@@ -130,20 +154,21 @@ async function abrirApp() {
 
   Clave para todos: Clave-de-prueba-1
 
+  Consola del proveedor: http://localhost:5174
+  admin@consola.test, con la misma clave y el código 000000
+
   SUNAT y la consulta de DNI y RUC son de prueba: nada sale de esta computadora.
   Clientes para probar: DNI 40404041, RUC 20100070970 y RUC 20000000001 (SUNAT lo rechaza).
 
   Deja esta ventana abierta mientras lo usas. Para cerrarlo, pulsa Ctrl + C.
 `);
-  const web = enRaiz('apps', 'web');
-  const vite = join(web, 'node_modules', 'vite', 'bin', 'vite.js');
-  abrir(
-    vite,
-    process.argv.includes('--sin-navegador') ? [] : ['--open'],
-    { API_URL: api },
-    'inherit',
-    web,
-  );
+  const conVite = (app, argumentos, entorno) => {
+    const carpeta = enRaiz('apps', app);
+    const vite = join(carpeta, 'node_modules', 'vite', 'bin', 'vite.js');
+    abrir(vite, argumentos, entorno, 'inherit', carpeta);
+  };
+  conVite('consola', ['--strictPort'], { API_CONSOLA_URL: apiConsola });
+  conVite('web', process.argv.includes('--sin-navegador') ? [] : ['--open'], { API_URL: api });
 }
 
 function abrir(archivo, argumentos, entorno, stdio, cwd = RAIZ) {

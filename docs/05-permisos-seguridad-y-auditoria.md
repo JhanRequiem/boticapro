@@ -28,6 +28,11 @@ Además, el **plan** de la cuenta cierra módulos (ver `consola.plan.modulos`). 
 | `editar_inventario` (ingreso, canje, traslado, precios) | | | ✓ | ✓ | ✓ | **nunca** |
 | `contar` (conteo cíclico, RN-INV-08) | | | ✓ | ✓ | | **nunca** |
 | `ver_inventario` (lotes y vencimientos) | | ✓ | ✓ | ✓ | ✓ | |
+| `controlados` (libro y balance; el dueño, enmascarado) | | ✓ | ✓ | | ✓ | |
+| `temperatura` (ver y registrar) | | ✓ | ✓ | ✓ | ✓ | |
+| `cumplimiento` (genéricos y Observatorio) | | | ✓ | ✓ | ✓ | |
+| `expediente` (expediente de inspección) | | | ✓ | | ✓ | |
+| `configurar` (ambientes y ajustes de la sede) | | | ✓ | ✓ | ✓ | **nunca** |
 | `anular` (nota de crédito) | ✓ con detalle | ✓ | ✓ | ✓ | ✓ | |
 | `lectura_consolidada` (varias sedes) | | | | | ✓ | |
 | `panel` (diferencias de caja por persona) | | | | ✓ | ✓ | |

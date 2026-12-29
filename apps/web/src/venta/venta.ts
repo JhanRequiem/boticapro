@@ -30,6 +30,10 @@ export interface Opcion {
 }
 
 export interface Receta {
+  /** Solo la especial, de un controlado (RN-DIS-02). */
+  numeroReceta?: string;
+  diagnostico?: string;
+  adquiriente?: string;
   pacienteNombre: string;
   pacienteDocumento: string;
   prescriptorNombre: string;

@@ -46,3 +46,211 @@ DROP TABLE _demo;
 -- ---------------------------------------------------------------- otra droguería, para comparar
 INSERT INTO app.proveedor (tenant_id, ruc, razon_social, telefono, dias_credito) VALUES
  ('10000000-0000-0000-0000-000000000001','20555555556','Droguería Los Andes (demostración)','01 555 0101',15);
+
+-- ---------------------------------------------------------------- más productos en la botica
+CREATE TEMP TABLE _nuevos (maestro int, caja text, factor int, precio_caja numeric, suelta text, precio_suelta numeric,
+                           central int, norte int, dias int, costo numeric);
+INSERT INTO _nuevos VALUES
+ (102,'Caja x 100',100, 15.00,'Tableta',   0.30, 480, 260, 420, 0.08),
+ (103,'Caja x 100',100, 38.00,'Tableta',   0.60, 360, 180, 510, 0.21),
+ (107,'Caja x 30',  30,  7.50,'Tableta',   0.35, 600, 240, 380, 0.12),
+ (109,'Caja x 30',  30, 18.00,'Tableta',   0.80, 270, 120, 440, 0.28),
+ (110,'Caja x 30',  30,  6.00,'Tableta',   0.30, 420, 210, 300, 0.09),
+ (111,'Inhalador',   1, 16.00,NULL,        NULL,  24,  10, 330, 8.40),
+ (117,'Frasco',      1,  9.50,NULL,        NULL,  36,  18, 700, 5.10),
+ (118,'Frasco',      1,  7.00,NULL,        NULL,  40,  22, 260, 3.60);
+INSERT INTO app.producto (id, tenant_id, producto_maestro_id, nombre)
+SELECT ('40000000-0000-0000-0000-000000000' || n.maestro)::uuid, '10000000-0000-0000-0000-000000000001', m.id, m.nombre
+  FROM _nuevos n JOIN catalogo.producto_maestro m ON m.id = ('00000000-0000-0000-0003-000000000' || n.maestro)::uuid;
+INSERT INTO app.presentacion (tenant_id, producto_id, nombre, factor, precio)
+SELECT '10000000-0000-0000-0000-000000000001', ('40000000-0000-0000-0000-000000000' || n.maestro)::uuid, v.nombre, v.factor, v.precio
+  FROM _nuevos n CROSS JOIN LATERAL (VALUES (n.caja, n.factor, n.precio_caja), (n.suelta, 1, n.precio_suelta)) v(nombre, factor, precio)
+ WHERE v.nombre IS NOT NULL;
+WITH nuevo AS (
+  INSERT INTO app.lote (tenant_id, sede_id, producto_id, numero, vencimiento, costo_unitario)
+  SELECT '10000000-0000-0000-0000-000000000001', s.sede::uuid, ('40000000-0000-0000-0000-000000000' || n.maestro)::uuid,
+         'D-' || n.maestro, app.hoy_lima() + n.dias, n.costo
+    FROM _nuevos n CROSS JOIN (VALUES ('20000000-0000-0000-0000-000000000001'), ('20000000-0000-0000-0000-000000000002')) s(sede)
+  RETURNING *)
+INSERT INTO app.movimiento_inventario (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, motivo, usuario_id)
+SELECT l.tenant_id, l.sede_id, l.id, l.producto_id, 'ingreso_inicial',
+       CASE WHEN l.sede_id = '20000000-0000-0000-0000-000000000001' THEN n.central ELSE n.norte END,
+       l.costo_unitario, 'Inventario inicial', '30000000-0000-0000-0000-000000000003'
+  FROM nuevo l JOIN _nuevos n ON l.producto_id = ('40000000-0000-0000-0000-000000000' || n.maestro)::uuid;
+DROP TABLE _nuevos;
+
+-- ---------------------------------------------------------------- clientes inventados
+INSERT INTO app.cliente (id, tenant_id, tipo_documento, numero_documento, nombre, telefono)
+SELECT ('90000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, '10000000-0000-0000-0000-000000000001',
+       'DNI', (70000000 + n * 137)::text, nombre, '9000001' || lpad(n::text, 2, '0')
+  FROM unnest(ARRAY['Ana Demostración','Beto Demostración','Carmen Demostración','Daniel Demostración','Elsa Demostración',
+                    'Fidel Demostración','Gina Demostración','Hugo Demostración','Inés Demostración','Javier Demostración'])
+       WITH ORDINALITY AS c(nombre, n);
+INSERT INTO app.consentimiento (tenant_id, cliente_id, finalidad, usuario_id)
+SELECT tenant_id, id, 'promociones_whatsapp', '30000000-0000-0000-0000-000000000001'
+  FROM app.cliente WHERE nombre LIKE '%Demostración' AND right(id::text, 1)::int % 3 <> 0;
+
+-- ---------------------------------------------------------------- tres meses de ventas
+-- Lo vendido se compró justo antes, en lotes que quedan en cero: el stock de hoy sigue siendo
+-- el de datos_de_prueba.sql. setseed: siempre salen las mismas ventas.
+SELECT setseed(0.2026);
+CREATE TEMP TABLE _venta AS
+SELECT gen_random_uuid() AS id, s.sede, d.dia, app.hoy_lima() - d.dia AS fecha,
+       ((app.hoy_lima() - d.dia) + time '08:10' + random() * interval '12 hours') AT TIME ZONE 'America/Lima' AS en,
+       random() AS azar_producto, random() AS azar_cantidad, random() AS azar_medio, random() AS azar_cliente, random() AS azar_quien
+  FROM (VALUES ('20000000-0000-0000-0000-000000000001'::uuid, 16), ('20000000-0000-0000-0000-000000000002'::uuid, 9)) s(sede, ventas)
+ CROSS JOIN generate_series(1, 89) d(dia)
+ CROSS JOIN LATERAL generate_series(1, s.ventas + (random() * 6)::int - (CASE WHEN extract(isodow FROM app.hoy_lima() - d.dia) = 7 THEN 6 ELSE 0 END)) n;
+
+CREATE TEMP TABLE _surtido AS
+SELECT pr.id AS presentacion_id, pr.producto_id, p.nombre || ' · ' || pr.nombre AS descripcion, pr.factor, pr.precio,
+       m.afectacion_igv, m.condicion_venta, m.tipo_fiscalizado,
+       coalesce((SELECT max(costo_unitario) FROM app.lote l WHERE l.producto_id = p.id), 0.09) AS costo,
+       sum(w.peso) OVER (ORDER BY pr.id) - w.peso AS desde, sum(w.peso) OVER (ORDER BY pr.id) AS hasta
+  FROM app.presentacion pr JOIN app.producto p ON p.id = pr.producto_id
+  JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
+ CROSS JOIN LATERAL (SELECT CASE WHEN m.condicion_venta = 'receta_especial' THEN 0.4
+                                 WHEN pr.precio > 50 THEN 1 WHEN pr.factor = 1 THEN 9 ELSE 4 END::float8 AS peso) w
+ WHERE pr.tenant_id = '10000000-0000-0000-0000-000000000001' AND NOT p.prohibido AND NOT m.prohibido;
+
+CREATE TEMP TABLE _linea AS
+SELECT v.*, s.*, CASE WHEN s.factor = 1 AND s.precio < 5 THEN 4 + (v.azar_cantidad * 26)::int
+                      ELSE 1 + (v.azar_cantidad * 1.4)::int END AS cantidad
+  FROM _venta v JOIN _surtido s
+    ON v.azar_producto * (SELECT max(hasta) FROM _surtido) >= s.desde AND v.azar_producto * (SELECT max(hasta) FROM _surtido) < s.hasta;
+CREATE INDEX ON _linea (sede, dia);
+
+DO $$
+DECLARE
+  tenant  constant uuid := '10000000-0000-0000-0000-000000000001';
+  dt      constant uuid := '30000000-0000-0000-0000-000000000003';
+  qf      constant uuid := '30000000-0000-0000-0000-000000000002';
+  luis    constant uuid := '30000000-0000-0000-0000-000000000001';
+  elena   constant uuid := '30000000-0000-0000-0000-000000000007';
+  nadia   constant uuid := '30000000-0000-0000-0000-000000000006';
+  sedes   constant uuid[] := ARRAY['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002'];
+  v_sede uuid; v_prov uuid; v_rec uuid; v_doc uuid; v_lote uuid; v_turno uuid; v_item uuid; v_receta uuid; v_nota uuid;
+  v_quien uuid; v_cajero uuid; v_total numeric; v_gravada numeric; v_mes int; v_dia int; v_base numeric; v_medio app.medio_pago;
+  c record; l record; n int := 0;
+BEGIN
+  PERFORM set_config('app.tenant_id', tenant::text, true), set_config('app.usuario_id', dt::text, true);
+  FOREACH v_sede IN ARRAY sedes LOOP
+    PERFORM set_config('app.sede_id', v_sede::text, true);
+
+    -- Una compra al mes con todo lo que se va a vender en él.
+    FOR v_mes IN REVERSE 2..0 LOOP
+      n := n + 1;
+      SELECT id INTO v_prov FROM app.proveedor WHERE tenant_id = tenant ORDER BY (n % 2 = 0), ruc LIMIT 1;
+      IF n % 2 = 0 THEN SELECT id INTO v_prov FROM app.proveedor WHERE tenant_id = tenant ORDER BY ruc DESC LIMIT 1; END IF;
+      INSERT INTO app.recepcion (tenant_id, sede_id, proveedor_id, documento_proveedor, recibido_por, confirmado_en)
+      VALUES (tenant, v_sede, v_prov, 'F002-' || lpad((8100 + n * 37)::text, 7, '0'), dt, now() - (v_mes * 30 + 30) * interval '1 day')
+      RETURNING id INTO v_rec;
+      v_total := 0;
+      FOR c IN SELECT producto_id, max(costo) AS costo, sum(cantidad * factor)::int AS unidades
+                 FROM _linea WHERE sede = v_sede AND (dia - 1) / 30 = v_mes GROUP BY producto_id LOOP
+        INSERT INTO app.lote (tenant_id, sede_id, producto_id, numero, vencimiento, costo_unitario, creado_en)
+        VALUES (tenant, v_sede, c.producto_id, 'H-' || n || right(c.producto_id::text, 3), app.hoy_lima() + 200,
+                round(c.costo * (1 - 0.03 * v_mes), 4), now() - (v_mes * 30 + 30) * interval '1 day - 1 hour')
+        RETURNING id, costo_unitario * c.unidades INTO v_lote, v_base;
+        v_total := v_total + v_base;
+        INSERT INTO app.recepcion_item (tenant_id, recepcion_id, descripcion_origen, producto_id, lote_numero, vencimiento, unidades, costo_unitario, lote_id)
+        SELECT tenant, v_rec, p.nombre, p.id, lo.numero, lo.vencimiento, c.unidades, lo.costo_unitario, lo.id
+          FROM app.lote lo JOIN app.producto p ON p.id = lo.producto_id WHERE lo.id = v_lote;
+        INSERT INTO app.movimiento_inventario (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, documento_tipo, documento_id, usuario_id, creado_en)
+        SELECT tenant, v_sede, v_lote, c.producto_id, 'ingreso_compra', c.unidades, costo_unitario, 'recepcion', v_rec, dt,
+               ((app.hoy_lima() - (v_mes * 30 + 30)) + time '07:30') AT TIME ZONE 'America/Lima' FROM app.lote WHERE id = v_lote;
+      END LOOP;
+      INSERT INTO app.documento_proveedor (tenant_id, proveedor_id, tipo, numero, emitido_el, vence_el, monto)
+      VALUES (tenant, v_prov, 'factura', 'F002-' || lpad((8100 + n * 37)::text, 7, '0'), app.hoy_lima() - (v_mes * 30 + 30),
+              app.hoy_lima() - (v_mes * 30) + 4, round(v_total * 1.18, 2)) RETURNING id INTO v_doc;
+      IF v_mes > 0 THEN
+        INSERT INTO app.pago_proveedor (tenant_id, documento_id, monto, pagado_el, medio, usuario_id)
+        VALUES (tenant, v_doc, round(v_total * 1.18, 2), app.hoy_lima() - v_mes * 30, 'Transferencia', dt);
+      END IF;
+    END LOOP;
+
+    FOR v_dia IN REVERSE 89..1 LOOP
+      v_cajero := CASE WHEN v_sede = sedes[2] THEN nadia WHEN v_dia % 3 = 0 THEN elena ELSE luis END;
+      INSERT INTO app.turno_caja (tenant_id, sede_id, estado, monto_inicial, abierto_por, abierto_en, cerrado_por, cerrado_en)
+      VALUES (tenant, v_sede, 'cerrado', 100, v_cajero, ((app.hoy_lima() - v_dia) + time '08:00') AT TIME ZONE 'America/Lima',
+              v_cajero, ((app.hoy_lima() - v_dia) + time '21:00') AT TIME ZONE 'America/Lima') RETURNING id INTO v_turno;
+      FOR l IN SELECT * FROM _linea WHERE sede = v_sede AND dia = v_dia ORDER BY en LOOP
+        v_quien := CASE WHEN l.condicion_venta = 'sin_receta' THEN v_cajero ELSE qf END;
+        v_total := l.precio * l.cantidad;
+        v_gravada := round(v_total / 1.18, 2);
+        INSERT INTO app.comprobante (id, tenant_id, sede_id, tipo, serie, numero, emitido_en, fecha_negocio, turno_id, cliente_id,
+                                     cliente_doc, cliente_nombre, op_gravada, op_exonerada, igv, total, estado_sunat, usuario_id)
+        SELECT l.id, tenant, v_sede, '03', x.serie, app.siguiente_numero(x.serie), l.en, l.fecha, v_turno, k.id, k.numero_documento, k.nombre,
+               CASE l.afectacion_igv WHEN 'gravado' THEN v_gravada ELSE 0 END, CASE l.afectacion_igv WHEN 'gravado' THEN 0 ELSE v_total END,
+               CASE l.afectacion_igv WHEN 'gravado' THEN v_total - v_gravada ELSE 0 END, v_total, 'aceptado', v_quien
+          FROM (SELECT CASE WHEN v_sede = sedes[1] THEN 'B001' ELSE 'B002' END::char(4) AS serie) x
+          -- Hugo e Inés dejaron de venir hace dos meses: salen como clientes por recuperar.
+          LEFT JOIN app.cliente k ON l.azar_cliente < 0.4 AND (l.dia > 60 OR l.azar_cliente < 0.28)
+               AND k.id = ('90000000-0000-0000-0000-0000000001' || lpad((1 + (l.azar_cliente * 25)::int % 10)::text, 2, '0'))::uuid;
+        INSERT INTO app.comprobante_item (tenant_id, comprobante_id, producto_id, presentacion_id, descripcion, cantidad, factor, precio_unitario, afectacion_igv, total)
+        VALUES (tenant, l.id, l.producto_id, l.presentacion_id, l.descripcion, l.cantidad, l.factor, l.precio, l.afectacion_igv, v_total)
+        RETURNING id INTO v_item;
+        SELECT id INTO v_lote FROM app.lote WHERE sede_id = v_sede AND producto_id = l.producto_id
+           AND numero = 'H-' || (n - (v_dia - 1) / 30) || right(l.producto_id::text, 3);
+        INSERT INTO app.comprobante_item_lote (tenant_id, item_id, lote_id, unidades, costo_unitario)
+        SELECT tenant, v_item, id, l.cantidad * l.factor, costo_unitario FROM app.lote WHERE id = v_lote;
+        INSERT INTO app.movimiento_inventario (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, documento_tipo, documento_id, usuario_id, creado_en)
+        SELECT tenant, v_sede, id, producto_id, 'venta', -l.cantidad * l.factor, costo_unitario, 'comprobante', l.id, v_quien, l.en FROM app.lote WHERE id = v_lote;
+        v_medio := CASE WHEN l.azar_medio < 0.46 THEN 'efectivo' WHEN l.azar_medio < 0.76 THEN 'yape'
+                        WHEN l.azar_medio < 0.86 THEN 'plin' ELSE 'tarjeta' END::app.medio_pago;
+        INSERT INTO app.pago (tenant_id, comprobante_id, medio, monto) VALUES (tenant, l.id, v_medio, v_total);
+        IF l.condicion_venta <> 'sin_receta' THEN
+          INSERT INTO app.receta (tenant_id, sede_id, tipo, numero_receta, fecha_emision, paciente_nombre, paciente_documento, diagnostico,
+                                  prescriptor_nombre, prescriptor_colegiatura, adquiriente, comprobante_item_id, registrado_por, registrado_en)
+          SELECT tenant, v_sede, x.tipo::app.tipo_receta, CASE x.tipo WHEN 'especial' THEN 'RE-' || (12000 + v_dia) END, l.fecha - 1,
+                 'Paciente Demostración', '70000137', CASE x.tipo WHEN 'especial' THEN 'Diagnóstico de demostración' END,
+                 CASE v_dia % 3 WHEN 0 THEN 'Dra. Prueba Uno' ELSE 'Dr. Prueba Dos' END, (90000 + v_dia % 3)::text,
+                 CASE x.tipo WHEN 'especial' THEN 'Familiar Demostración' END, v_item, qf, l.en
+            FROM (SELECT CASE l.condicion_venta WHEN 'receta_especial' THEN 'especial' ELSE 'simple' END AS tipo) x RETURNING id INTO v_receta;
+          IF l.condicion_venta = 'receta_especial' THEN
+            INSERT INTO app.dispensacion_controlado (tenant_id, sede_id, libro, correlativo, receta_id, producto_id, unidades, comprobante_id, fecha, qf_usuario_id)
+            VALUES (tenant, v_sede, l.tipo_fiscalizado, app.siguiente_correlativo_libro(l.tipo_fiscalizado), v_receta, l.producto_id,
+                    l.cantidad * l.factor, l.id, l.fecha, qf);
+          END IF;
+        END IF;
+        -- Elena anuló más que los demás: es la señal que el panel del dueño debe mostrar.
+        IF l.condicion_venta = 'sin_receta' AND l.azar_quien < (CASE v_cajero WHEN elena THEN 0.07 ELSE 0.006 END) THEN
+          INSERT INTO app.comprobante (tenant_id, sede_id, tipo, serie, numero, emitido_en, fecha_negocio, turno_id, op_gravada, op_exonerada, igv, total,
+                                       referencia_id, motivo_codigo, motivo_detalle, estado_sunat, usuario_id)
+          SELECT tenant, v_sede, '07', x.serie, app.siguiente_numero(x.serie), l.en + interval '9 minutes', l.fecha, v_turno, c0.op_gravada, c0.op_exonerada,
+                 c0.igv, c0.total, c0.id, '01', 'El cliente se arrepintió', 'aceptado', v_cajero
+            FROM app.comprobante c0, (SELECT CASE WHEN v_sede = sedes[1] THEN 'BC01' ELSE 'BC02' END::char(4) AS serie) x WHERE c0.id = l.id
+          RETURNING id INTO v_nota;
+          INSERT INTO app.comprobante_item (tenant_id, comprobante_id, producto_id, presentacion_id, descripcion, cantidad, factor, precio_unitario, afectacion_igv, total)
+          VALUES (tenant, v_nota, l.producto_id, l.presentacion_id, l.descripcion, l.cantidad, l.factor, l.precio, l.afectacion_igv, v_total) RETURNING id INTO v_item;
+          INSERT INTO app.comprobante_item_lote (tenant_id, item_id, lote_id, unidades, costo_unitario)
+          SELECT tenant, v_item, id, l.cantidad * l.factor, costo_unitario FROM app.lote WHERE id = v_lote;
+          INSERT INTO app.movimiento_inventario (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, documento_tipo, documento_id, usuario_id, creado_en)
+          SELECT tenant, v_sede, id, producto_id, 'devolucion_venta', l.cantidad * l.factor, costo_unitario, 'comprobante', v_nota, v_cajero, l.en + interval '9 minutes'
+            FROM app.lote WHERE id = v_lote;
+          INSERT INTO app.pago (tenant_id, comprobante_id, medio, monto) VALUES (tenant, v_nota, v_medio, v_total);
+        END IF;
+      END LOOP;
+      INSERT INTO app.arqueo_linea (turno_id, tenant_id, medio, esperado, declarado)
+      SELECT v_turno, tenant, m.medio, m.esperado,
+             m.esperado - CASE WHEN m.medio = 'efectivo' AND v_cajero = elena AND v_dia % 6 = 0 THEN 12.50
+                               WHEN m.medio = 'efectivo' AND v_dia % 17 = 0 THEN 0.50 ELSE 0 END
+        FROM (SELECT x.medio, CASE x.medio WHEN 'efectivo' THEN 100 ELSE 0 END
+                     + coalesce((SELECT sum(CASE k.tipo WHEN '07' THEN -g.monto ELSE g.monto END) FROM app.pago g JOIN app.comprobante k ON k.id = g.comprobante_id
+                                  WHERE k.turno_id = v_turno AND g.medio = x.medio), 0) AS esperado
+                FROM unnest(ARRAY['efectivo','yape','plin','tarjeta','transferencia']::app.medio_pago[]) x(medio)) m;
+    END LOOP;
+  END LOOP;
+END $$;
+DROP TABLE _linea, _surtido, _venta;
+
+-- ---------------------------------------------------------------- temperatura del último mes
+-- Falta un día en el almacén y la refrigeradora se salió de rango una vez, con su corrección.
+INSERT INTO app.registro_ambiental (tenant_id, sede_id, ambiente_id, tomado_en, temperatura, humedad, fuera_de_rango, accion_correctiva, usuario_id)
+SELECT a.tenant_id, a.sede_id, a.id, ((app.hoy_lima() - d) + time '08:20' + random() * interval '40 minutes') AT TIME ZONE 'America/Lima',
+       CASE WHEN a.t_max < 10 THEN CASE d WHEN 12 THEN 9.4 ELSE 3.5 + round(random()::numeric * 3, 1) END ELSE 19 + round(random()::numeric * 4, 1) END,
+       50 + round(random()::numeric * 12, 1), false,
+       CASE WHEN a.t_max < 10 AND d = 12 THEN 'Se ajustó el termostato y a los 30 minutos marcó 5.1 °C' END,
+       '30000000-0000-0000-0000-000000000003'
+  FROM app.ambiente a CROSS JOIN generate_series(1, 40) d
+ WHERE NOT (a.nombre = 'Almacén' AND d = 9);

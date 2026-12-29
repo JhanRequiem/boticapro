@@ -496,16 +496,6 @@ describe('F1-09 · receta', () => {
       'QF',
     );
   });
-
-  it('un controlado espera a la fase 3: nadie lo vende sin su libro', async () => {
-    await noCobra(
-      409,
-      { codigo: 'CONTROLADO_NO_DISPONIBLE' },
-      [await linea(CLONAZEPAM, 1, 1, await receta())],
-      '0.90',
-      'DT',
-    );
-  });
 });
 
 describe('F1-10 · equivalente genérico', () => {

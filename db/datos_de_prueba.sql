@@ -199,3 +199,13 @@ INSERT INTO consola.plan (codigo, nombre, precio, por_sede, min_sedes, max_sedes
 INSERT INTO consola.cuenta (tenant_id, plan_codigo, estado) VALUES
  ('10000000-0000-0000-0000-000000000001','cumplimiento','activa'),
  ('10000000-0000-0000-0000-000000000002','cadena','activa');
+
+-- Operadores de la consola, con la misma clave de prueba. El secreto del segundo factor también
+-- es de prueba y es el mismo para todos: nunca en producción.
+INSERT INTO consola.operador (id, nombre, email, rol, hash_clave, mfa_secreto)
+SELECT o.id::uuid, o.nombre, o.email, o.rol, u.hash_clave, 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
+  FROM (VALUES ('60000000-0000-0000-0000-000000000001','Administración de prueba','admin@consola.test','administrador'),
+               ('60000000-0000-0000-0000-000000000002','Soporte de prueba','soporte@consola.test','soporte'),
+               ('60000000-0000-0000-0000-000000000003','Catálogo de prueba','catalogo@consola.test','catalogo'),
+               ('60000000-0000-0000-0000-000000000004','Comercial de prueba','comercial@consola.test','comercial')) AS o(id, nombre, email, rol)
+ CROSS JOIN (SELECT hash_clave FROM app.usuario ORDER BY id LIMIT 1) u;

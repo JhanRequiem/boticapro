@@ -55,7 +55,11 @@ export class Inicio {
              (SELECT count(*) FROM app.documento_proveedor d WHERE d.tipo <> 'nota_credito'
                  AND d.vence_el <= app.hoy_lima() + 7
                  AND d.monto > coalesce((SELECT sum(g.monto) FROM app.pago_proveedor g
-                                          WHERE g.documento_id = d.id), 0))::int AS "porPagar"
+                                          WHERE g.documento_id = d.id), 0))::int AS "porPagar",
+             (SELECT count(*) FROM app.v_semaforo_genericos WHERE faltan > 0)::int AS "sinTreinta",
+             (SELECT count(*) FROM app.ambiente a WHERE NOT EXISTS (
+                SELECT 1 FROM app.registro_ambiental r WHERE r.ambiente_id = a.id
+                   AND (r.tomado_en AT TIME ZONE 'America/Lima')::date = app.hoy_lima()))::int AS "sinTemperatura"
     `.execute(this.base.tx);
     const n = rows[0]!;
     const lista: (Pendiente & { cuantos: number; si: boolean })[] = [
@@ -74,6 +78,22 @@ export class Inicio {
         titulo: `${plural(n.rechazados, 'comprobante rechazado', 'comprobantes rechazados')} por SUNAT`,
         detalle: 'Revisa el motivo en cada comprobante.',
         vista: 'comprobantes',
+      },
+      {
+        cuantos: n.sinTemperatura,
+        si: permisos.has('temperatura'),
+        urgencia: 'urgente',
+        titulo: `Falta la temperatura de hoy en ${plural(n.sinTemperatura, 'ambiente', 'ambientes')}`,
+        detalle: 'Un día sin registro queda como hueco en la bitácora.',
+        vista: 'temperatura',
+      },
+      {
+        cuantos: n.sinTreinta,
+        si: permisos.has('cumplimiento'),
+        urgencia: 'urgente',
+        titulo: `${plural(n.sinTreinta, 'principio activo', 'principios activos')} por debajo del 30 %`,
+        detalle: 'Se corrige comprando genérico.',
+        vista: 'genericos',
       },
       {
         cuantos: n.porPagar,
@@ -130,6 +150,8 @@ interface Cuentas {
   enRevision: number;
   porReponer: number;
   porPagar: number;
+  sinTreinta: number;
+  sinTemperatura: number;
 }
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;

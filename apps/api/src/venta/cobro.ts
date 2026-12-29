@@ -115,13 +115,26 @@ export class Cobro {
     }
     if (linea.receta) {
       const r = linea.receta;
-      await sql`
+      const { rows: recetas } = await sql<{ id: string }>`
         INSERT INTO app.receta
-          (tenant_id, sede_id, tipo, fecha_emision, paciente_nombre, paciente_documento,
-           prescriptor_nombre, prescriptor_colegiatura, comprobante_item_id, registrado_por)
-        VALUES (app.tenant_actual(), app.sede_actual(), 'simple', ${r.fechaEmision}, ${r.pacienteNombre},
-                ${r.pacienteDocumento}, ${r.prescriptorNombre}, ${r.prescriptorColegiatura}, ${itemId},
-                app.usuario_actual())`.execute(tx);
+          (tenant_id, sede_id, tipo, numero_receta, fecha_emision, paciente_nombre, paciente_documento,
+           diagnostico, prescriptor_nombre, prescriptor_colegiatura, adquiriente, comprobante_item_id,
+           registrado_por)
+        VALUES (app.tenant_actual(), app.sede_actual(), ${r.tipo}, ${r.numeroReceta}, ${r.fechaEmision},
+                ${r.pacienteNombre}, ${r.pacienteDocumento}, ${r.diagnostico}, ${r.prescriptorNombre},
+                ${r.prescriptorColegiatura}, ${r.adquiriente}, ${itemId}, app.usuario_actual())
+        RETURNING id`.execute(tx);
+      if (linea.libro) {
+        // El correlativo se toma recién aquí: una venta abandonada no deja hueco (CA-35).
+        await sql`
+          INSERT INTO app.dispensacion_controlado
+            (tenant_id, sede_id, libro, correlativo, receta_id, producto_id, unidades, comprobante_id,
+             qf_usuario_id)
+          VALUES (app.tenant_actual(), app.sede_actual(), ${linea.libro}::catalogo.tipo_fiscalizado,
+                  app.siguiente_correlativo_libro(${linea.libro}::catalogo.tipo_fiscalizado),
+                  ${recetas[0]!.id}, ${linea.productoId}, ${linea.cantidad * linea.factor},
+                  ${comprobanteId}, app.usuario_actual())`.execute(tx);
+      }
     }
   }
 
