@@ -9,6 +9,8 @@ const ROLES_CON = {
   editar_inventario: ['director_tecnico', 'administrador', 'dueno'],
   anular: ['cajero', 'quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
   lectura_consolidada: ['dueno'],
+  ver_inventario: ['quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
+  panel: ['administrador', 'dueno'],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Permiso = keyof typeof ROLES_CON;

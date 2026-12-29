@@ -14,7 +14,7 @@ SaaS para boticas y farmacias del Perú: punto de venta, inventario por lote y c
 
 **Dominio**
 1. Toda consulta de operación lleva tenant **y** sede. La base lo impone con RLS: nunca te conectes con un rol que tenga `BYPASSRLS`, nunca uses `SET` (solo `SET LOCAL` dentro de la transacción). En la API, consulta siempre con `BaseDatos.tx` (`apps/api/src/plataforma/`): el interceptor ya abrió la transacción con su contexto. Toda ruta nueva exige sesión y sede; `@SinSede()` y `@SinContexto()` son la excepción y no pueden leer datos de la botica.
-2. El stock vive en el **lote**. Nunca hagas `UPDATE lote SET stock`: inserta un `movimiento_inventario` y el trigger actualiza el lote.
+2. El stock vive en el **lote**. Nunca hagas `UPDATE lote SET stock`: inserta un `movimiento_inventario` y el trigger actualiza el lote. Todo ingreso, venga de donde venga, pasa por la función única de `apps/api/src/inventario/ingreso.ts`.
 3. Salida **siempre FEFO** con `app.fefo_asignar()` dentro de la transacción del cobro. No reimplementes FEFO en el cliente ni en la API.
 4. Lote vencido (`vencimiento < hoy en Lima`) bloqueado para venta. El día del vencimiento todavía se vende.
 5. Costo de la venta = costo del lote que salió (`comprobante_item_lote`).
@@ -53,7 +53,10 @@ Respaldo/restauración desde la interfaz · servidor local o configuración de r
 
 ## Comandos
 - Requisitos: Node 26, pnpm 12 y Docker encendido (las pruebas levantan un PostgreSQL 16 desechable). Instalar: `pnpm install`
-- Garantías de la base (28/28): `pnpm test garantias` · A mano: `psql -f db/schema.sql -f db/migraciones/0002_sesiones.sql -f db/migraciones/0003_catalogo_de_la_botica.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
+- Garantías de la base (28/28): `pnpm test garantias` · A mano: `psql -f db/schema.sql -f db/migraciones/0002_sesiones.sql -f db/migraciones/0003_catalogo_de_la_botica.sql -f db/migraciones/0004_venta.sql -f db/datos_de_prueba.sql -f db/pruebas_garantias.sql 2>&1 | grep RESULTADO`
 - Pruebas: `pnpm test` · Lint: `pnpm lint` · Tipos: `pnpm typecheck` · Compilar: `pnpm build` · Formato: `pnpm format`
 - API: `pnpm build && DATABASE_URL=postgres://boticapro_app:<clave>@localhost/boticapro_dev pnpm --filter @boticapro/api start` (rol y clave: `db/LEEME.md`) · Botica: `pnpm --filter @boticapro/web dev` · Consola: `pnpm --filter @boticapro/consola dev`
+- Ver la app con datos de prueba, sin Docker ni configuración: `pnpm demo` (en Windows, doble clic en `ver-boticapro.bat`). Levanta su propio PostgreSQL, la API y la web.
+- SUNAT y la consulta de DNI/RUC: sin `INTEGRACIONES` no hay proveedor y los comprobantes quedan «pendiente»; con `INTEGRACIONES=prueba` (la usa `pnpm demo`) contestan adaptadores falsos. En producción, `prueba` impide arrancar.
+- La web llama a la API en `/api/…`, en su mismo origen. En desarrollo lo resuelve Vite (`API_URL`, por defecto `http://localhost:3000`); en producción, el proxy debe quitar el prefijo `/api`.
 - TypeScript se queda en 6.0 hasta que `typescript-eslint` admita la 7.
