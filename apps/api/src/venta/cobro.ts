@@ -2,10 +2,10 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { aMonto, decimal } from '@boticapro/dominio';
 import { sql } from 'kysely';
 import { Caja } from '../caja/caja.js';
+import type { Quien } from '../plataforma/permisos.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
 import { datosInvalidos } from '../plataforma/leer.js';
-import type { Rol } from '../plataforma/sesiones.js';
 import { Comprobantes, type Comprobante } from './comprobantes.js';
 import { prepararLineas, totalDe, totalizar, type Linea, type LineaPedida } from './lineas.js';
 
@@ -38,7 +38,7 @@ export class Cobro {
     @Inject(Comprobantes) private readonly comprobantes: Comprobantes,
   ) {}
 
-  async cobrar(datos: DatosCobro, rol: Rol): Promise<Comprobante> {
+  async cobrar(datos: DatosCobro, quien: Quien): Promise<Comprobante> {
     const { tx } = this.base;
     // Dos envíos de la misma venta pasan de a uno: el segundo encuentra la que hizo el primero.
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${datos.clave}, 0))`.execute(tx);
@@ -57,7 +57,7 @@ export class Cobro {
       );
     }
     const turno = await this.caja.exigirTurno();
-    const lineas = await prepararLineas(tx, datos.lineas, rol);
+    const lineas = await prepararLineas(tx, datos.lineas, quien);
     const totales = await totalizar(tx, lineas);
     this.revisarPagos(datos.pagos, totales.total);
     const cliente = await this.cliente(datos);

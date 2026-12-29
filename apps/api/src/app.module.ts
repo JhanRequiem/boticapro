@@ -3,6 +3,7 @@ import { CajaModule } from './caja/caja.module.js';
 import { CatalogoModule } from './catalogo/catalogo.module.js';
 import { ClientesModule } from './clientes/clientes.module.js';
 import { ComprasModule } from './compras/compras.module.js';
+import { CuentaModule } from './cuenta/cuenta.module.js';
 import { CumplimientoModule } from './cumplimiento/cumplimiento.module.js';
 import { DispensacionModule } from './dispensacion/dispensacion.module.js';
 import { InicioModule } from './reportes/inicio.module.js';
@@ -24,6 +25,7 @@ import { VentaModule } from './venta/venta.module.js';
     ComprasModule,
     DispensacionModule,
     CumplimientoModule,
+    CuentaModule,
     InicioModule,
   ],
   controllers: [SaludController],

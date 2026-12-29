@@ -10,7 +10,7 @@ import {
   leerOpcional,
   leerTexto,
 } from '../plataforma/leer.js';
-import { Exige } from '../plataforma/permisos.js';
+import { Exige, Modulo } from '../plataforma/permisos.js';
 import { esUuid } from '../plataforma/uuid.js';
 import { leerFactura } from './factura-xml.js';
 import { Ordenes, type LineaOrden } from './ordenes.js';
@@ -56,11 +56,13 @@ export class ComprasController {
   }
 
   @Get('cuentas-por-pagar')
+  @Modulo('cuentaspagar')
   cuentas(@Query('todos') todos: unknown) {
     return this.proveedores.cuentas(todos === 'si');
   }
 
   @Post('cuentas-por-pagar')
+  @Modulo('cuentaspagar')
   @Exige('editar_inventario')
   registrarDocumento(@Body() cuerpo: unknown) {
     const { proveedorId, tipo, numero, emitidoEl, venceEl, monto } = campos(cuerpo);
@@ -79,6 +81,7 @@ export class ComprasController {
   }
 
   @Post('cuentas-por-pagar/:id/pagos')
+  @Modulo('cuentaspagar')
   @Exige('editar_inventario')
   pagar(@Param('id') id: string, @Body() cuerpo: unknown) {
     const { pagadoEl, monto, medio } = campos(cuerpo);

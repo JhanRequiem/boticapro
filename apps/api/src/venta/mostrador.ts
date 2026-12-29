@@ -2,8 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { aMonto, decimal } from '@boticapro/dominio';
 import { sql } from 'kysely';
 import { Catalogo, type Producto } from '../catalogo/catalogo.js';
+import type { Quien } from '../plataforma/permisos.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
-import type { Rol } from '../plataforma/sesiones.js';
 import { prepararLineas, totalDe, totalizar, type LineaPedida } from './lineas.js';
 
 export interface ProductoEnVenta extends Producto {
@@ -61,9 +61,9 @@ export class Mostrador {
    * La venta en curso con precios, totales y lotes del servidor. Si el stock no alcanza, la
    * línea se limita a lo que queda después de las anteriores (CA-04) y dice cuánto falta.
    */
-  async cotizar(pedidas: LineaPedida[], rol: Rol) {
+  async cotizar(pedidas: LineaPedida[], quien: Quien) {
     const { tx } = this.base;
-    const lineas = await prepararLineas(tx, pedidas, rol);
+    const lineas = await prepararLineas(tx, pedidas, quien);
     const ids = [...new Set(lineas.map(({ productoId }) => productoId))].sort();
     const { rows } = await sql<{ id: string; stock: number }>`
       SELECT p.id, ${vigente} AS stock FROM app.producto p WHERE p.id = ANY(${ids}::uuid[])

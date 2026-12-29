@@ -5,6 +5,7 @@
     { "path": "packages/ui" },
     { "path": "apps/api" },
     { "path": "apps/web" },
-    { "path": "apps/consola" }
+    { "path": "apps/consola" },
+    { "path": "apps/sitio" }
   ]
 }

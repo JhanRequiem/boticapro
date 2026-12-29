@@ -65,3 +65,23 @@ export function leerDia(valor: unknown, motivo: string): string {
   }
   throw datosInvalidos(motivo);
 }
+
+export function leerCorreo(valor: unknown): string {
+  const correo = leerTexto(valor, 'Escribe el correo', 254);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw datosInvalidos('Revisa el correo');
+  return correo;
+}
+
+export function leerClave(valor: unknown): string {
+  if (typeof valor !== 'string' || valor.length < 10 || valor.length > 200) {
+    throw datosInvalidos('La clave lleva al menos 10 caracteres');
+  }
+  return valor;
+}
+
+/** Como `leerTexto`, pero respeta los saltos de línea. */
+export function leerParrafo(valor: unknown, motivo: string, maximo: number): string {
+  const texto = typeof valor === 'string' ? valor.normalize('NFC').trim() : '';
+  if (!texto || texto.length > maximo || texto.includes('\0')) throw datosInvalidos(motivo);
+  return texto;
+}

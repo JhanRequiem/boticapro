@@ -1,0 +1,15 @@
+{
+  "name": "@boticapro/sitio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
+    "astro": "7.5.3"
+  }
+}

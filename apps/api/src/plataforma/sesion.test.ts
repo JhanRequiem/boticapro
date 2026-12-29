@@ -104,6 +104,11 @@ describe('RN-PLA-05 · cada persona entra con su propio usuario', () => {
         { id: CENTRAL, nombre: 'Sede Central' },
         { id: NORTE, nombre: 'Sucursal Norte' },
       ],
+      soporte: false,
+      plan: 'Botica + Cumplimiento',
+      modulos: expect.arrayContaining(['pos', 'controlados']) as unknown,
+      cuenta: 'activa',
+      pruebaHasta: null,
     });
   });
 

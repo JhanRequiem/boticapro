@@ -19,7 +19,7 @@ import {
   leerOpcional,
   leerTexto,
 } from '../plataforma/leer.js';
-import { Exige } from '../plataforma/permisos.js';
+import { Exige, Modulo } from '../plataforma/permisos.js';
 import { esUuid } from '../plataforma/uuid.js';
 import { Expediente } from './expediente.js';
 import { Genericos } from './genericos.js';
@@ -49,6 +49,7 @@ export class CumplimientoController {
   ) {}
 
   @Get('temperatura')
+  @Modulo('temperatura')
   @Exige('temperatura')
   async verTemperatura(@Query('desde') desde: unknown, @Query('hasta') hasta: unknown) {
     const inicio = leerDia(desde, 'Elige desde qué día');
@@ -64,6 +65,7 @@ export class CumplimientoController {
   }
 
   @Post('temperatura')
+  @Modulo('temperatura')
   @Exige('temperatura')
   registrarTemperatura(@Body() cuerpo: unknown) {
     const { ambienteId, temperatura, humedad, accionCorrectiva } = campos(cuerpo);
@@ -77,6 +79,7 @@ export class CumplimientoController {
   }
 
   @Post('ambientes')
+  @Modulo('temperatura')
   @Exige('configurar')
   crearAmbiente(@Body() cuerpo: unknown) {
     const { nombre, tMin, tMax, hMin, hMax } = campos(cuerpo);
@@ -97,12 +100,14 @@ export class CumplimientoController {
   }
 
   @Get('genericos')
+  @Modulo('genericos')
   @Exige('cumplimiento')
   async verGenericos() {
     return { principios: await this.genericos.cobertura() };
   }
 
   @Get('observatorio')
+  @Modulo('observatorio')
   @Exige('cumplimiento')
   async verObservatorio() {
     return {
@@ -112,6 +117,7 @@ export class CumplimientoController {
   }
 
   @Put('observatorio/productos/:id')
+  @Modulo('observatorio')
   @Exige('cumplimiento')
   @HttpCode(204)
   async mapear(@Param('id') id: string, @Body() cuerpo: unknown) {
@@ -123,6 +129,7 @@ export class CumplimientoController {
   }
 
   @Post('observatorio/reportes')
+  @Modulo('observatorio')
   @Exige('cumplimiento')
   generar(@Body() cuerpo: unknown) {
     const { periodo } = campos(cuerpo);
@@ -133,12 +140,14 @@ export class CumplimientoController {
   }
 
   @Get('observatorio/reportes/:id')
+  @Modulo('observatorio')
   @Exige('cumplimiento')
   descargar(@Param('id') id: string) {
     return this.observatorio.descargar(leerId(id));
   }
 
   @Get('expediente')
+  @Modulo('expediente')
   @Exige('expediente')
   verExpediente() {
     return this.expediente.armar();

@@ -4,7 +4,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['**/dist/', '**/dist-types/', 'prototipo/', 'prototipo-sitio/']),
+  globalIgnores(['**/dist/', '**/dist-types/', '**/.astro/', 'prototipo/', 'prototipo-sitio/']),
   js.configs.recommended,
   {
     files: ['herramientas/**/*.mjs'],

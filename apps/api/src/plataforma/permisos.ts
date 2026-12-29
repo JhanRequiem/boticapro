@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import type { Rol } from './sesiones.js';
+import type { Rol, Sesion } from './sesiones.js';
 
 /** Permisos finos (doc 05 §2): quién tiene cada uno. Única definición. */
 const ROLES_CON = {
@@ -20,16 +20,35 @@ const ROLES_CON = {
   cumplimiento: ['director_tecnico', 'administrador', 'dueno'],
   expediente: ['director_tecnico', 'dueno'],
   configurar: ['director_tecnico', 'administrador', 'dueno'],
+  /** Usuarios, y abrir otra sede. */
+  usuarios: ['director_tecnico', 'dueno'],
+  suscripcion: ['director_tecnico', 'dueno'],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Permiso = keyof typeof ROLES_CON;
 
-/** Los permisos de un rol. Sin rol (ruta sin sesión), ninguno. */
-export function permisosDe(rol: Rol | undefined): ReadonlySet<Permiso> {
+/** Una sesión de soporte no los tiene, sea cual sea el rol con que entre (RN-PLA-03). */
+const NUNCA_EN_SOPORTE: readonly Permiso[] = [
+  'dispensar',
+  'paciente',
+  'editar_inventario',
+  'contar',
+  'configurar',
+  'usuarios',
+  'suscripcion',
+];
+
+/** Quién opera, para saber qué puede: su rol y si es una sesión de soporte. */
+export type Quien = Pick<Sesion, 'rol' | 'soporte'>;
+
+/** Los permisos de una sesión. Sin sesión, ninguno. */
+export function permisosDe(quien: Quien | undefined): ReadonlySet<Permiso> {
   const permisos = Object.keys(ROLES_CON) as Permiso[];
   return new Set(
-    permisos.filter((permiso) =>
-      (ROLES_CON[permiso] as readonly (Rol | undefined)[]).includes(rol),
+    permisos.filter(
+      (permiso) =>
+        (ROLES_CON[permiso] as readonly (Rol | undefined)[]).includes(quien?.rol) &&
+        !(quien?.soporte && NUNCA_EN_SOPORTE.includes(permiso)),
     ),
   );
 }
@@ -38,3 +57,11 @@ export const EXIGE = 'exige_permiso';
 
 /** Exige un permiso en la ruta o en todo el controlador; si está en los dos, se exigen ambos. */
 export const Exige = (permiso: Permiso) => SetMetadata(EXIGE, permiso);
+
+export const MODULO = 'modulo';
+/** El módulo del plan al que pertenece la ruta (`consola.plan.modulos`). Fuera del plan, no responde. */
+export const Modulo = (modulo: string) => SetMetadata(MODULO, modulo);
+
+export const SIEMPRE = 'siempre';
+/** Sigue funcionando con la cuenta suspendida o la prueba vencida: entrar, pagar y pedir ayuda. */
+export const Siempre = () => SetMetadata(SIEMPRE, true);

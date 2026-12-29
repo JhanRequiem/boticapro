@@ -1,8 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { BaseDatos } from '../plataforma/base-datos.js';
-import { permisosDe } from '../plataforma/permisos.js';
-import type { Rol } from '../plataforma/sesiones.js';
+import { permisosDe, type Quien } from '../plataforma/permisos.js';
 
 export interface Pendiente {
   urgencia: 'urgente' | 'esta_semana' | 'cuando_pueda';
@@ -21,7 +20,7 @@ export class Inicio {
    * No dice cuánto efectivo debería haber en la caja: quien la cierra lo vería antes de
    * contar, y el arqueo es a ciegas (RN-CAJ-02).
    */
-  async resumen(rol: Rol) {
+  async resumen(quien: Quien) {
     const { rows: hoy } = await sql`
       SELECT coalesce(sum(signo * total), 0)::numeric(12,2)::text AS venta,
              (count(*) FILTER (WHERE signo = 1))::int AS comprobantes,
@@ -35,11 +34,27 @@ export class Inicio {
                 FROM app.comprobante c WHERE c.fecha_negocio = app.hoy_lima()) v`.execute(
       this.base.tx,
     );
-    return { hoy: hoy[0]!, pendientes: await this.pendientes(rol) };
+    const { rows: avisos } = await sql`
+      SELECT titulo, cuerpo, publicado_en AS "publicadoEn" FROM app.mis_comunicados()`.execute(
+      this.base.tx,
+    );
+    return {
+      hoy: hoy[0]!,
+      pendientes: await this.pendientes(quien),
+      avisos,
+      hitos: permisosDe(quien).has('configurar') ? await this.puestaEnMarcha() : null,
+    };
   }
 
-  private async pendientes(rol: Rol): Promise<Pendiente[]> {
-    const permisos = permisosDe(rol);
+  /** Lo que le falta a una botica nueva para operar: hechos de su cuenta, no casillas (doc 08). */
+  private async puestaEnMarcha() {
+    const { rows } = await sql<{ hitos: Record<string, string | null> }>`
+      SELECT app.puesta_en_marcha() AS hitos`.execute(this.base.tx);
+    return rows[0]!.hitos;
+  }
+
+  private async pendientes(quien: Quien): Promise<Pendiente[]> {
+    const permisos = permisosDe(quien);
     const { rows } = await sql<Cuentas>`
       SELECT (SELECT count(*) FROM app.lote l WHERE l.stock > 0 AND l.vencimiento < app.hoy_lima())::int AS vencidos,
              (SELECT count(*) FROM app.lote l JOIN app.sede s ON s.id = l.sede_id WHERE l.stock > 0

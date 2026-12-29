@@ -8,7 +8,7 @@ class InicioController {
 
   @Get()
   resumen(@Req() peticion: PeticionConSesion) {
-    return this.inicio.resumen(peticion.sesion!.rol);
+    return this.inicio.resumen(peticion.sesion!);
   }
 }
 

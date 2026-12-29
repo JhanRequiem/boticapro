@@ -15,6 +15,13 @@ export interface Sesion {
   usuarioId: string;
   nombre: string;
   rol: Rol;
+  /** Entró el equipo del proveedor: ve lo de su rol menos lo sensible, y no cambia nada. */
+  soporte: boolean;
+  /** El plan contratado y los módulos que abre (RN-PLA-02). */
+  plan: string;
+  modulos: string[];
+  cuenta: 'prueba' | 'vencida' | 'activa' | 'morosa' | 'suspendida' | 'cancelada';
+  pruebaHasta: string | null;
   /** Vacía si no eligió sede, o si ya no tiene acceso a la que eligió. */
   sedeId: string | null;
 }
@@ -87,14 +94,24 @@ export class Sesiones {
   async leer(token: string): Promise<Sesion | undefined> {
     const [sesion] = await this.base.sinContexto(sql<Sesion>`
       SELECT tenant_id AS "tenantId", empresa, usuario_id AS "usuarioId", nombre, rol,
-             sede_id AS "sedeId"
+             sede_id AS "sedeId", soporte, plan, modulos, cuenta, prueba_hasta::text AS "pruebaHasta"
         FROM app.sesion_leer(${huella(token)})
     `);
     return sesion;
   }
 
-  sedesDe(usuarioId: string): Promise<Sede[]> {
-    return this.base.sinContexto(sql<Sede>`SELECT id, nombre FROM app.sesion_sedes(${usuarioId})`);
+  /** Cambia el pase de un solo uso que dio la consola por una sesión de soporte de una hora. */
+  async abrirSoporte(pase: string): Promise<string | undefined> {
+    const token = randomBytes(32).toString('base64url');
+    const [fila] = await this.base.sinContexto(sql<{ abierta: boolean }>`
+      SELECT app.sesion_abrir_soporte(${huella(pase)}, ${huella(token)}) AS abierta`);
+    return fila!.abierta ? token : undefined;
+  }
+
+  sedesDe(token: string): Promise<Sede[]> {
+    return this.base.sinContexto(
+      sql<Sede>`SELECT id, nombre FROM app.sesion_sedes_de(${huella(token)})`,
+    );
   }
 
   /** Falso si la sede no es del usuario: la sesión conserva la que tenía. */

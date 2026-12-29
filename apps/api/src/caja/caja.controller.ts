@@ -1,9 +1,10 @@
 import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
 import { campos, leerMonto, leerTexto } from '../plataforma/leer.js';
-import { Exige } from '../plataforma/permisos.js';
+import { Exige, Modulo } from '../plataforma/permisos.js';
 import { Caja, MEDIOS_DE_ARQUEO, type Declarado } from './caja.js';
 
 @Controller('caja')
+@Modulo('caja')
 export class CajaController {
   constructor(@Inject(Caja) private readonly caja: Caja) {}
 
