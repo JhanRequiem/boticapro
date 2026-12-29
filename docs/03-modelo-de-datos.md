@@ -6,7 +6,7 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 
 | Esquema | Contenido | Quién escribe |
 |---|---|---|
-| `catalogo` | Catálogo maestro nacional: principios activos, laboratorios, productos con su registro sanitario, código OPPF, condición de venta, lista de controlado, afectación de IGV, cadena de frío y prohibición. | Solo la consola del proveedor. |
+| `catalogo` | Catálogo maestro nacional: principios activos, laboratorios, productos con su registro sanitario, código OPPF, condición de venta, lista de controlado, afectación de IGV, cadena de frío y prohibición. También la tasa del IGV con su fecha de inicio (`tasa_igv`). | Solo la consola del proveedor. |
 | `app` | Todo lo de cada botica. Cada tabla tiene `tenant_id`; las de operación, `sede_id`. RLS forzado. | La API de la botica. |
 | `consola` | Planes, cuentas, medios de pago (token), cobros, operadores, accesos de soporte. | La consola. |
 
@@ -40,7 +40,7 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 
 ### Venta
 - **serie**: serie y último número por sede y tipo (B001, F001, BC01…).
-- **comprobante**: boleta (03), factura (01) o nota de crédito (07). Copia del cliente al emitir, totales por afectación, IGV, estado SUNAT, turno y usuario. La NC referencia al comprobante y lleva motivo.
+- **comprobante**: boleta (03), factura (01) o nota de crédito (07). Copia del cliente al emitir, totales por afectación, IGV, estado SUNAT, turno y usuario. La NC referencia al comprobante y lleva motivo; un comprobante se anula una sola vez. `clave_cobro` evita cobrar dos veces al reintentar, y `sunat_*` lleva los intentos de envío y la respuesta (migración 0004).
 - **comprobante_item**: línea en presentaciones, con el factor y la afectación al momento de vender.
 - **comprobante_item_lote**: de qué lotes salió la línea, cuántas unidades y a qué costo. Base del margen real y de la devolución al mismo lote.
 - **pago**: uno o varios por comprobante (`medio`, `monto`, referencia de operación).

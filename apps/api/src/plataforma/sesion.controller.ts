@@ -81,7 +81,16 @@ export class SesionController {
   @Put('sede')
   @SinSede()
   async elegirSede(@Req() peticion: PeticionConSesion, @Body() cuerpo: unknown) {
-    const { sedeId } = (cuerpo ?? {}) as Record<string, unknown>;
+    const { sedeId, ventaEnCurso } = (cuerpo ?? {}) as Record<string, unknown>;
+    // RN-VEN-02. La otra mitad está en el cobro: una venta solo se cobra en su sede.
+    if (ventaEnCurso) {
+      throw new ConflictException(
+        cuerpoDeError(
+          'VENTA_EN_CURSO',
+          'Hay una venta en curso. Cóbrala o vacíala antes de cambiar de sede',
+        ),
+      );
+    }
     if (!esUuid(sedeId)) {
       throw new BadRequestException('Indica la sede');
     }

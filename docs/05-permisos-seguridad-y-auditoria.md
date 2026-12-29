@@ -26,8 +26,10 @@ Además, el **plan** de la cuenta cierra módulos (ver `consola.plan.modulos`). 
 | `dispensar` (antibióticos y controlados) | | ✓ | ✓ | | | **nunca** |
 | `paciente` (recetas, tratamientos, dispensaciones sin máscara) | | ✓ | ✓ | | | **nunca** |
 | `editar_inventario` (ingreso, conteo, canje, traslado, precios) | | | ✓ | ✓ | ✓ | **nunca** |
+| `ver_inventario` (lotes y vencimientos) | | ✓ | ✓ | ✓ | ✓ | |
 | `anular` (nota de crédito) | ✓ con detalle | ✓ | ✓ | ✓ | ✓ | |
 | `lectura_consolidada` (varias sedes) | | | | | ✓ | |
+| `panel` (diferencias de caja por persona) | | | | ✓ | ✓ | |
 
 **Cómo se aplica:**
 - Un guard por endpoint exige el permiso (`@Exige('costos')`); sin él, 403 con el código del permiso (`PERMISO_COSTOS`). La tabla de arriba vive en `apps/api/src/plataforma/permisos.ts`.

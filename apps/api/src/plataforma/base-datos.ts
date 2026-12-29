@@ -57,8 +57,23 @@ export class BaseDatos implements OnModuleInit, OnApplicationShutdown {
   }
 
   /**
-   * Solo para la sesión, que existe antes de conocer el tenant: llama a las funciones
-   * `app.sesion_…` (migración 0002). Cualquier tabla con RLS falla aquí, sin contexto.
+   * Una lectura que abarca todas las sedes de la empresa, dentro de la petición en curso.
+   * Solo amplía lo que se ve, nunca dónde se escribe, y se cierra al terminar. Quien la
+   * use entrega totales, no filas de otra sede.
+   */
+  async leyendoTodasLasSedes<T>(lectura: () => Promise<T>): Promise<T> {
+    await sql`
+      SELECT set_config('app.sedes_ids', (SELECT array_agg(id)::text FROM app.sede), true)
+    `.execute(this.tx);
+    // Si la lectura falla, la transacción entera se deshace y con ella este permiso.
+    const resultado = await lectura();
+    await sql`SELECT set_config('app.sedes_ids', '', true)`.execute(this.tx);
+    return resultado;
+  }
+
+  /**
+   * Solo para lo que existe antes de conocer el tenant: llama a las funciones
+   * `app.sesion_…` (migración 0002) y `app.envios_…` (migración 0004). Cualquier tabla con RLS falla aquí, sin contexto.
    */
   async sinContexto<T>(consulta: RawBuilder<T>): Promise<T[]> {
     return (await consulta.execute(this.kysely)).rows;

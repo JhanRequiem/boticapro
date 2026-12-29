@@ -257,7 +257,8 @@ const pagina = <T>(filas: T[]): Pagina<T> => ({
 
 const noExiste = (que: string) => new NotFoundException(`No existe: ${que}`);
 
-const prohibido = (motivo?: string) =>
+/** Lo usa también quien ingresa o vende: el rechazo es el mismo (RN-CUM-01). */
+export const prohibido = (motivo?: string | null) =>
   new ConflictException(
     cuerpoDeError(
       'PRODUCTO_PROHIBIDO',

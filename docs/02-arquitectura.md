@@ -21,7 +21,7 @@
 | Acceso a datos | Kysely (SQL tipado) + `pg` | SQL explícito: RLS, `SET LOCAL`, `FOR UPDATE` y funciones de la base sin pelear con un ORM. |
 | Migraciones | SQL plano numerado (`db/migraciones/0001_…sql`) | Triggers y políticas se leen y revisan tal cual. La 0001 parte de `db/schema.sql`. |
 | Base de datos | PostgreSQL 16 administrado | RLS, triggers, `security_invoker`. |
-| Colas y tareas | pg-boss (sobre PostgreSQL) | Envío a SUNAT, reintentos, reportes del mes, avisos. Sin otra infraestructura. |
+| Colas y tareas | pg-boss (sobre PostgreSQL) | Reportes del mes, avisos. Sin otra infraestructura. Se instala cuando llegue la primera de esas tareas: el envío a SUNAT no la necesita, su cola es la tabla `comprobante` (migración 0004). |
 | Front botica | React 19 + Vite + TanStack Query + React Router | En línea con tolerancia a cortes de minutos: cola de reintento y aviso (D-01). |
 | Front consola | App React separada, otro dominio | Principio 6. |
 | Estilos | Tokens del prototipo (colores, tipografía Plus Jakarta Sans, radios) | El prototipo es la especificación visual. |
@@ -73,13 +73,15 @@ SET LOCAL app.sedes_ids  = '{…}';
 
 - **Siempre `SET LOCAL`**, nunca `SET`: con un pool de conexiones, un `SET` filtra el tenant a la siguiente petición.
 - La API se conecta con un rol **sin** `BYPASSRLS` y que no es dueño de las tablas.
-- Ninguna consulta de operación se hace fuera de ese interceptor. Los jobs de pg-boss fijan el contexto con el tenant y la sede del trabajo.
+- Ninguna consulta de operación se hace fuera de ese interceptor. Los jobs de pg-boss fijan el contexto con el tenant y la sede del trabajo. El envío a SUNAT hace lo mismo: `app.envios_tomar` solo le dice qué comprobantes tocan y de quién son; los lee ya dentro de su contexto.
 
 ## 5. Flujo de cobro (referencia)
 
 ```
-POST /ventas/cobrar  { lineas:[{presentacion_id, cantidad, receta?}], pagos:[{medio, monto}], cliente_id? }
+POST /ventas/cobrar  { sedeId, clave, tipo, lineas:[{presentacionId, cantidad, receta?}],
+                       pagos:[{medio, monto, referencia?}], clienteId? }
   BEGIN + contexto
+  0. si `clave` ya se cobró, devuelve ese comprobante (reintento tras un corte, D-01)
   1. turno abierto de la caja                            → si no, 409 TURNO_CERRADO
   2. por línea: permisos (receta/controlado → QF/DT), prohibido, receta válida
   3. por línea: app.fefo_asignar(producto, cantidad × factor)  (filas bloqueadas)
@@ -88,7 +90,7 @@ POST /ventas/cobrar  { lineas:[{presentacion_id, cantidad, receta?}], pagos:[{me
   6. INSERT comprobante, items, item_lote, pagos
   7. INSERT movimientos 'venta' por cada lote asignado   (el trigger descuenta)
   8. controlados: receta + app.siguiente_correlativo_libro + dispensacion_controlado
-  9. bitácora; encolar envío a SUNAT (job)
+  9. bitácora; el comprobante nace «pendiente» y el envío a SUNAT lo toma después
   COMMIT → respuesta sin costos si el rol no tiene permiso
 ```
 
