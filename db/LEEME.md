@@ -5,7 +5,7 @@
 | `schema.sql` | Esquema completo para PostgreSQL 16: catálogo maestro, datos de la botica con RLS, consola y CRM, triggers de integridad, FEFO, correlativos, vista del 30 %. Es la migración 0001 y ya no se edita. |
 | `migraciones/` | Cambios de la base, numerados y aplicados en orden. `0001_esquema_base.sql` es una copia exacta de `schema.sql`; cada cambio nuevo va en su propio archivo (`0002_…sql`). |
 | `datos_de_prueba.sql` | Juego de datos **difícil**: cada caso rompe algo (ver su encabezado). Fechas relativas a hoy en Lima. |
-| `datos_de_demostracion.sql` | Se suma al anterior solo en `pnpm demo`: más catálogo nacional y proveedores para que las pantallas no salgan vacías. Las pruebas no lo cargan. |
+| `datos_de_demostracion.sql` | Se suma al anterior solo en `pnpm demo`: más catálogo nacional, proveedores y tres meses de compras, ventas y temperatura, para que las pantallas y los reportes no salgan vacíos. Las pruebas no lo cargan. |
 | `pruebas_garantias.sql` | 28 pruebas que verifican que la base, sola, no deja romper las reglas. |
 
 ## Correr
@@ -26,6 +26,7 @@ Resultado esperado: 28 líneas `RESULTADO|PASS|…`. Validado en PostgreSQL 16.
 ## Lo importante
 - La API se conecta con un rol **sin** `BYPASSRLS` y que no es dueño de las tablas (`boticapro_app`). Si te conectas como superusuario, RLS no aplica y las pruebas de aislamiento no prueban nada. La API lo comprueba al arrancar y se detiene si el rol es superusuario, tiene `BYPASSRLS` o es dueño de las tablas.
 - El rol nace sin acceso. Para que la API entre, una sola vez como administrador: `ALTER ROLE boticapro_app LOGIN PASSWORD '<clave>'`. La clave va en `DATABASE_URL`, nunca en el repositorio.
+- La consola entra con otro rol, `boticapro_consola`, que solo alcanza los esquemas `consola` y `catalogo`. Se activa igual y su clave va en `DATABASE_URL_CONSOLA`.
 - Las sesiones se leen con las funciones `app.sesion_…`, que corren con el rol `boticapro_sesion` (sin conexión propia, sin `BYPASSRLS`). La migración 0002 no necesita superusuario: basta el dueño de las tablas con `CREATEROLE`.
 - Los usuarios de prueba entran con la clave `Clave-de-prueba-1`. Nunca cargues `datos_de_prueba.sql` en producción.
 - Contexto por transacción con `SET LOCAL app.tenant_id`, `app.sede_id`, `app.usuario_id` (y `app.sedes_ids` solo para lectura consolidada).

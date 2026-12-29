@@ -10,7 +10,10 @@ export type Accion =
   | 'cierre_con_diferencia'
   | 'ajuste_inventario'
   | 'canje'
-  | 'baja';
+  | 'baja'
+  | 'mapeo_oppf'
+  | 'reporte_observatorio'
+  | 'ambiente';
 
 export interface Asiento {
   accion: Accion;

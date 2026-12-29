@@ -6,6 +6,11 @@ import { CuentasPorPagar } from './compras/CuentasPorPagar';
 import { Encargos } from './compras/Encargos';
 import { Proveedores } from './compras/Proveedores';
 import { Comprobantes } from './comprobantes/Comprobantes';
+import { Controlados } from './cumplimiento/Controlados';
+import { Expediente } from './cumplimiento/Expediente';
+import { Genericos } from './cumplimiento/Genericos';
+import { Observatorio } from './cumplimiento/Observatorio';
+import { Temperatura } from './cumplimiento/Temperatura';
 import { Hoy } from './Hoy';
 import logo from './img/logo-blanco.png';
 import { Inventario } from './inventario/Inventario';
@@ -66,6 +71,11 @@ export function Inicio({ sesion, alElegirSede, alSalir }: Props) {
     compras: () => <Compras />,
     proveedores: () => <Proveedores />,
     cuentaspagar: () => <CuentasPorPagar />,
+    controlados: () => <Controlados rol={rol} />,
+    observatorio: () => <Observatorio />,
+    genericos: () => <Genericos alPedir={() => ir('compras')} />,
+    temperatura: () => <Temperatura rol={rol} />,
+    expediente: () => <Expediente />,
   };
 
   return (

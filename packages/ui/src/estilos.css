@@ -1167,3 +1167,63 @@ fieldset {
 .fila-acciones .boton {
   text-decoration: none;
 }
+
+/* ---- documentos que se imprimen ---- */
+.membrete {
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--navy);
+}
+.membrete h1 {
+  margin: 0 0 6px;
+}
+.hoja > p {
+  margin-top: 10px;
+}
+.hoja section {
+  margin-top: 20px;
+}
+.hoja section h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 1.05rem;
+}
+.medidor {
+  display: grid;
+  gap: 5px;
+  min-width: 110px;
+}
+.medidor > i {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--line);
+}
+.medidor > i > i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+.medidor > i > i.mal {
+  background: var(--bad);
+}
+.vista > .filtros {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  max-width: 460px;
+}
+.vista > .tarjeta + :is(.campo, .filtros, .tenue) {
+  margin-top: 18px;
+}
+@media screen {
+  .hoja {
+    overflow-x: auto;
+  }
+}
+@media print {
+  .vista:has(> .hoja) > :not(.hoja) {
+    display: none;
+  }
+}

@@ -339,6 +339,36 @@ describe('vender', () => {
     });
   });
 
+  it('un controlado pide la receta especial completa (RN-DIS-02)', async () => {
+    const pedidos = conApi({
+      ...BASE,
+      'GET /api/sesion': [sesion('quimico_farmaceutico')],
+      'GET /api/ventas/productos?buscar=amox': [
+        [200, { productos: [{ ...AMOXICILINA, condicionVenta: 'receta_especial' }] }],
+      ],
+      'POST /api/ventas/cotizar': [
+        cotizacion([{ id: 'amox-u', producto: 'amox', cantidad: 1 }], '0.90'),
+      ],
+    });
+    await irAVender();
+    await agregar('amox', /Cápsula/);
+    await screen.findByText('Receta especial para Amoxicilina 500 mg');
+    for (const [etiqueta, value] of [
+      ['Número de la receta especial', 'RE-1'],
+      ['Diagnóstico', 'Prueba'],
+      ['Quién recoge el producto', 'Familiar'],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar a la venta' }));
+    await waitFor(() => expect(screen.queryByLabelText('Diagnóstico')).toBeNull());
+    expect(cuerpos(pedidos, 'POST /api/ventas/cotizar')[0]).toMatchObject({
+      lineas: [
+        { receta: { numeroReceta: 'RE-1', diagnostico: 'Prueba', adquiriente: 'Familiar' } },
+      ],
+    });
+  });
+
   it('la venta en curso sigue ahí al volver de otra pantalla, y la sede avisa (F1-12)', async () => {
     const pedidos = conApi({
       ...DOS_PARACETAMOL,

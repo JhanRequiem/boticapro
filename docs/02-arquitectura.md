@@ -9,7 +9,7 @@
 3. **Una transacción por operación de negocio.** Cobrar = FEFO con filas bloqueadas + correlativo + comprobante + ítems + asignación de lotes + movimientos + pagos + dispensaciones + bitácora. Todo o nada.
 4. **Los permisos se aplican en el servidor.** El cliente oculta por comodidad; el servidor no envía lo que el rol no puede ver (costos, datos de paciente).
 5. **Nada se borra; nada se agrega aparte.** Sin `DELETE`; reportes derivados de las fuentes.
-6. **Dos aplicaciones, dos sesiones.** La app de la botica y la consola del proveedor no comparten dominio, sesión, token ni rol de base de datos.
+6. **Dos aplicaciones, dos sesiones.** La app de la botica y la consola del proveedor no comparten dominio, sesión, token ni rol de base de datos. Son dos procesos: `apps/api/src/main.ts` (rol `boticapro_app`) y `apps/api/src/main-consola.ts` (rol `boticapro_consola`).
 7. **El catálogo maestro es dato del proveedor.** Prohibidos, listado de genéricos, afectación de IGV, listas de controlados y códigos OPPF se mantienen una vez y se publican a todas las cuentas. Nunca en el código.
 
 ## 2. Stack

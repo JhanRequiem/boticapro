@@ -6,5 +6,10 @@ export const puedeDispensar = (rol: string) =>
   ['quimico_farmaceutico', 'director_tecnico'].includes(rol);
 export const puedeVerPanel = (rol: string) => ['administrador', 'dueno'].includes(rol);
 export const puedeVerCostos = puedeEditarInventario;
+export const puedeVerControlados = (rol: string) =>
+  ['quimico_farmaceutico', 'director_tecnico', 'dueno'].includes(rol);
+export const puedeVerTemperatura = puedeVerInventario;
+export const puedeConfigurar = puedeEditarInventario;
+export const puedeVerExpediente = (rol: string) => ['director_tecnico', 'dueno'].includes(rol);
 /** RN-INV-08: el dueño edita el inventario, pero no lo cuenta. */
 export const puedeContar = (rol: string) => ['director_tecnico', 'administrador'].includes(rol);

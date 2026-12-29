@@ -1,4 +1,11 @@
-import { puedeEditarInventario, puedeVerCostos, puedeVerInventario } from './permisos';
+import {
+  puedeEditarInventario,
+  puedeVerControlados,
+  puedeVerCostos,
+  puedeVerExpediente,
+  puedeVerInventario,
+  puedeVerTemperatura,
+} from './permisos';
 
 interface Vista {
   id: string;
@@ -19,6 +26,7 @@ const GRUPOS: { nombre: string; vistas: Vista[] }[] = [
       { id: 'comprobantes', nombre: 'Comprobantes' },
       { id: 'inventario', nombre: 'Inventario', si: puedeVerInventario },
       { id: 'productos', nombre: 'Productos', icono: 'sacatalogo', si: puedeEditarInventario },
+      { id: 'controlados', nombre: 'Controlados', si: puedeVerControlados },
       { id: 'encargos', nombre: 'Encargos' },
     ],
   },
@@ -28,6 +36,15 @@ const GRUPOS: { nombre: string; vistas: Vista[] }[] = [
       { id: 'compras', nombre: 'Compras', si: puedeVerCostos },
       { id: 'proveedores', nombre: 'Proveedores', si: puedeVerCostos },
       { id: 'cuentaspagar', nombre: 'Cuentas por pagar', si: puedeVerCostos },
+    ],
+  },
+  {
+    nombre: 'Cumplimiento',
+    vistas: [
+      { id: 'observatorio', nombre: 'Observatorio', si: puedeVerCostos },
+      { id: 'genericos', nombre: 'Genéricos', si: puedeVerCostos },
+      { id: 'temperatura', nombre: 'Temperatura', si: puedeVerTemperatura },
+      { id: 'expediente', nombre: 'Expediente', si: puedeVerExpediente },
     ],
   },
 ];

@@ -66,7 +66,10 @@ export class SesionGuard implements CanActivate {
 }
 
 /** CSRF: el navegador dice de dónde viene la petición, y una página ajena no puede falsearlo. */
-function exigirMismoOrigen({ method, headers }: PeticionConSesion): void {
+export function exigirMismoOrigen({
+  method,
+  headers,
+}: Pick<PeticionConSesion, 'method' | 'headers'>): void {
   if (method === 'GET' || method === 'HEAD') return;
   const origen = headers['sec-fetch-site'];
   if (origen && origen !== 'same-origin' && origen !== 'none') {
@@ -76,7 +79,7 @@ function exigirMismoOrigen({ method, headers }: PeticionConSesion): void {
   }
 }
 
-function leerCookie(cabecera: string | undefined, nombre: string): string | undefined {
+export function leerCookie(cabecera: string | undefined, nombre: string): string | undefined {
   return cabecera
     ?.split(';')
     .map((cookie) => cookie.trim())

@@ -13,6 +13,13 @@ const ROLES_CON = {
   lectura_consolidada: ['dueno'],
   ver_inventario: ['quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
   panel: ['administrador', 'dueno'],
+  /** El libro. El dueño lo ve con los pacientes enmascarados. */
+  controlados: ['quimico_farmaceutico', 'director_tecnico', 'dueno'],
+  temperatura: ['quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
+  /** Observatorio y genéricos. */
+  cumplimiento: ['director_tecnico', 'administrador', 'dueno'],
+  expediente: ['director_tecnico', 'dueno'],
+  configurar: ['director_tecnico', 'administrador', 'dueno'],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Permiso = keyof typeof ROLES_CON;
