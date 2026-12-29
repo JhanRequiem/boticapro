@@ -77,7 +77,9 @@ async function leerXlsx(datos: Uint8Array): Promise<string[][]> {
           ? (textos[Number(v)] ?? '')
           : tipo === 'inlineStr'
             ? [...celda.getElementsByTagName('t')].map((t) => t.textContent).join('')
-            : v
+            : tipo === null || tipo === 'n'
+              ? comoSeVe(v)
+              : v
       ).trim();
     }
     return valores;
@@ -128,11 +130,25 @@ const unir = (anio: string, mes: string, dia?: string) =>
     .filter(Boolean)
     .join('-');
 
-/** «S/ 1,234.50», «1.234,50» y «0,5» → `1234.50`, `1234.50`, `0.5`. */
+/** «S/ 1,234.50», «1.234,50» y «0,5» → `1234.50`, `1234.50`, `0.5`. El signo se queda: un −5 no es un 5. */
 export function aNumero(texto: string): string {
-  const limpio = texto.replace(/[^\d.,]/g, '');
+  const [, signo = '', limpio = ''] = /(-?)\s*(\d[\d.,]*)/.exec(texto) ?? [];
   const coma = limpio.lastIndexOf(',');
   const punto = limpio.lastIndexOf('.');
-  if (coma > punto) return limpio.replaceAll('.', '').replace(',', '.');
-  return limpio.replaceAll(',', '');
+  if (coma > punto) return signo + limpio.replaceAll('.', '').replace(',', '.');
+  return signo + limpio.replaceAll(',', '');
+}
+
+/** En una cantidad, «1,000» y «1.000» son mil: no hay milésimas de tableta. */
+export const aCantidad = (texto: string) =>
+  /^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(texto) ? texto.replace(/[.,]/g, '') : aNumero(texto);
+
+/**
+ * Excel guarda 0.07 como `7.0000000000000007E-2`. Se escribe como se ve; con tres decimales
+ * justos lleva un cero más, para que 1.234 no se confunda con mil doscientos treinta y cuatro.
+ */
+function comoSeVe(v: string): string {
+  if (!/^-?\d*\.?\d+(E[+-]?\d+)?$/i.test(v)) return v;
+  const [entero, decimales = ''] = Number(v).toFixed(6).replace(/0+$/, '').split('.');
+  return decimales ? `${entero}.${decimales.length === 3 ? `${decimales}0` : decimales}` : entero!;
 }

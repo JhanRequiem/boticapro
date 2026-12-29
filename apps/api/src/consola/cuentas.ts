@@ -93,6 +93,9 @@ export class Cuentas {
   /** Un solo camino para la consola y para el registro del sitio (doc 08). */
   async crear(d: DatosBotica, operadorId: string | null): Promise<{ tenantId: string }> {
     if (!rucValido(d.ruc)) throw datosInvalidos('Ese RUC no existe: revisa los 11 dígitos');
+    const { rows: planes } = await sql`
+      SELECT 1 FROM consola.plan WHERE codigo = ${d.plan}`.execute(this.base.tx);
+    if (!planes[0]) throw datosInvalidos('Elige un plan');
     const { clave, ...datos } = d;
     const { rows } = await sql<{ id: string | null }>`
       SELECT consola.botica_crear(${JSON.stringify({ ...datos, hashClave: await hashearClave(clave) })}::jsonb) AS id

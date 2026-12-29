@@ -206,6 +206,15 @@ describe('suscripción (RN-PLA-04)', () => {
       `UPDATE consola.cuenta SET estado = 'prueba', prueba_hasta = app.hoy_lima() - 1 WHERE tenant_id = '${SAN_MARTIN}'`,
     );
     await api.rechazo(403, { codigo: 'CUENTA_SUSPENDIDA' }, 'DT', 'POST', 'caja/egresos', {});
+    // Durante la prueba, dejar la tarjeta no la acorta.
+    await api.sql(
+      `UPDATE consola.cuenta SET prueba_hasta = app.hoy_lima() WHERE tenant_id = '${SAN_MARTIN}'`,
+    );
+    await api.exito('DT', 'POST', 'suscripcion/tarjeta', TARJETA);
+    expect(await api.exito('DT', 'GET', 'sesion')).toMatchObject({ cuenta: 'prueba' });
+    await api.sql(
+      `UPDATE consola.cuenta SET prueba_hasta = app.hoy_lima() - 1 WHERE tenant_id = '${SAN_MARTIN}'`,
+    );
     // Con tarjeta, la prueba vencida pasa a ser una suscripción.
     await api.exito('DT', 'POST', 'suscripcion/tarjeta', TARJETA);
     expect(await api.exito('DT', 'GET', 'sesion')).toMatchObject({ cuenta: 'activa' });
@@ -272,5 +281,52 @@ describe('puesta en marcha y migración (F4-09)', () => {
         `SELECT m.tipo, l.stock FROM app.lote l JOIN app.movimiento_inventario m ON m.lote_id = l.id WHERE l.numero = 'MIG-1'`,
       ),
     ).toEqual([{ tipo: 'ingreso_inicial', stock: 10 }]);
+  });
+
+  it('volver a subir el archivo no duplica el stock de lo que ya entró', async () => {
+    const fila = {
+      fila: 2,
+      productoMaestroId: '00000000-0000-0000-0003-000000000001',
+      lote: 'REP-1',
+      vencimiento: '2099-12',
+      cantidad: 10,
+      costoUnitario: '0.10',
+      precio: '0.50',
+    };
+    // En el mismo envío, el mismo lote en dos filas es el de dos estantes: se suma.
+    const primero = { filas: [fila, { ...fila, fila: 3, cantidad: 5 }] };
+    expect(await api.exito('DT', 'POST', 'migracion/ingresar', primero)).toEqual({
+      ingresadas: 2,
+      repetidas: 0,
+    });
+    expect(
+      await api.exito('DT', 'POST', 'migracion/ingresar', {
+        filas: [...primero.filas, { ...fila, fila: 4, lote: 'REP-2' }],
+      }),
+    ).toEqual({ ingresadas: 1, repetidas: 2 });
+    expect(
+      await api.filas(`SELECT numero, stock FROM app.lote WHERE numero LIKE 'REP-%' ORDER BY 1`),
+    ).toEqual([
+      { numero: 'REP-1', stock: 15 },
+      { numero: 'REP-2', stock: 10 },
+    ]);
+  });
+
+  it('con un plan que no trae Temperatura, Inicio no manda a esa pantalla', async () => {
+    const vistas = async () => {
+      const { pendientes, hitos } = await api.exito<{
+        pendientes: { vista: string }[];
+        hitos: object;
+      }>('DT', 'GET', 'inicio');
+      return [...pendientes.map(({ vista }) => vista), ...Object.keys(hitos)];
+    };
+    expect(await vistas()).toContain('temperatura');
+    await plan('botica');
+    const quedan = await vistas();
+    await plan('cadena');
+    for (const vista of ['temperatura', 'observatorio', 'genericos', 'cuentaspagar']) {
+      expect(quedan).not.toContain(vista);
+    }
+    expect(quedan).toContain('inventario');
   });
 });

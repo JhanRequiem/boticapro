@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { decimal } from '@boticapro/dominio';
 import { datosInvalidos, limpiar } from '../plataforma/leer.js';
 
 export interface LineaFactura {
@@ -50,6 +51,10 @@ export function leerFactura(xml: string): Factura {
       .find((id) => /^\d{11}$/.test(id)) ?? '';
   const numero = limpiar(texto(factura.ID), 30);
   const emitidaEl = fecha(texto(factura.IssueDate));
+  const moneda = texto(factura.DocumentCurrencyCode);
+  if (moneda && moneda !== 'PEN') {
+    throw datosInvalidos(`La factura está en ${limpiar(moneda, 3)}. Regístrala a mano, en soles`);
+  }
   const total = numeroDe(texto(nodo(factura.LegalMonetaryTotal).PayableAmount), 2);
   const lineas = lista(factura.InvoiceLine).map(leerLinea);
   if (!ruc || !numero || !emitidaEl || !total || lineas.length === 0) throw noEsFactura();
@@ -81,10 +86,25 @@ function leerLinea(valor: unknown): LineaFactura {
   return {
     descripcion,
     cantidad,
-    costo: numeroDe(texto(nodo(linea.Price).PriceAmount), 6) ?? '0',
+    costo: costoDe(linea, cantidad),
     lote: limpiar(texto(lote.LotNumberID) || propiedad(/lote/i) || escrito, 50) || null,
     vencimiento: fecha(texto(lote.ExpiryDate) || propiedad(/venc|vto|vcto|expir/i) || escrita),
   };
+}
+
+/**
+ * Lo que se paga por cada uno: el valor de la línea ya trae su descuento, el precio no. Si el
+ * precio es cero es una bonificación, aunque la línea lleve su valor de referencia.
+ */
+function costoDe(linea: Nodo, cantidad: number): string {
+  const precio = numeroDe(texto(nodo(linea.Price).PriceAmount), 6) ?? '0';
+  const valor = numeroDe(texto(linea.LineExtensionAmount), 6);
+  if (!valor || Number(precio) === 0) return precio;
+  const conDescuento = decimal(valor).div(cantidad);
+  // El valor viene en céntimos: si la diferencia es solo ese redondeo, manda el precio.
+  return conDescuento.minus(precio).abs().times(cantidad).lt('0.02')
+    ? precio
+    : conDescuento.toFixed(6);
 }
 
 /** En UBL va en `DueDate`; con cuotas, SUNAT lo pone en `PaymentTerms`: cuenta la última. */

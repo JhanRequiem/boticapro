@@ -109,6 +109,18 @@ export class MiCuenta {
           FROM app.comprobante c JOIN app.sede s ON s.id = c.sede_id ORDER BY c.emitido_en`),
       clientes: await tabla(sql`
         SELECT id, tipo_documento, numero_documento, nombre, telefono FROM app.cliente ORDER BY nombre`),
+      tratamientos: await tabla(sql`
+        SELECT c.numero_documento, c.nombre, t.descripcion AS tratamiento, t.creado_en AS desde, t.terminado_en AS hasta
+          FROM app.tratamiento_cliente t JOIN app.cliente c ON c.id = t.cliente_id ORDER BY t.creado_en`),
+      abonos: await tabla(sql`
+        SELECT s.nombre AS sede, c.numero_documento, c.nombre, a.creado_en AS fecha, a.medio, a.monto::text
+          FROM app.abono_cliente a JOIN app.cliente c ON c.id = a.cliente_id JOIN app.sede s ON s.id = a.sede_id ORDER BY a.creado_en`),
+      traslados: await tabla(sql`
+        SELECT t.numero_guia AS guia, o.nombre AS origen, d.nombre AS destino, t.enviado_en AS enviado, t.recibido_en AS recibido,
+               p.nombre AS producto, l.numero AS lote, i.unidades
+          FROM app.traslado t JOIN app.traslado_item i ON i.traslado_id = t.id JOIN app.lote l ON l.id = i.lote_origen_id
+          JOIN app.producto p ON p.id = l.producto_id JOIN app.sede o ON o.id = t.sede_origen_id
+          JOIN app.sede d ON d.id = t.sede_destino_id ORDER BY 1, 6`),
       recetas: await tabla(sql`
         SELECT s.nombre AS sede, r.tipo, r.numero_receta AS "numeroReceta", r.fecha_emision::text AS fecha,
                r.paciente_nombre AS "pacienteNombre", r.paciente_documento AS "pacienteDocumento", r.diagnostico,

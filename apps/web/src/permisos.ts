@@ -12,6 +12,8 @@ export const puedeEditarInventario = (rol: string) =>
   ['director_tecnico', 'administrador', 'dueno'].includes(rol);
 export const puedeDispensar = (rol: string) =>
   ['quimico_farmaceutico', 'director_tecnico'].includes(rol);
+/** Datos de pacientes sin máscara. */
+export const puedeVerPacientes = puedeDispensar;
 export const puedeVerPanel = (rol: string) => ['administrador', 'dueno'].includes(rol);
 export const puedeVerCostos = puedeEditarInventario;
 export const puedeVerControlados = (rol: string) =>

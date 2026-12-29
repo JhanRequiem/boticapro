@@ -133,16 +133,18 @@ function PrimerosPasos({
   hitos: Record<string, string | null>;
   alIr: (vista: string) => void;
 }) {
-  const hechos = PASOS.filter(([hito]) => hitos[hito]).length;
+  // El servidor quita los pasos de lo que el plan no trae.
+  const pasos = PASOS.filter(([hito]) => hito in hitos);
+  const hechos = pasos.filter(([hito]) => hitos[hito]).length;
   // Con el primer comprobante la botica ya opera: lo demás lo recuerda «Lo que hay que resolver».
   if (hitos.comprobante && hitos.inventario) return null;
   return (
     <section className="tarjeta ancha">
       <h2>
-        Primeros pasos <Etiqueta>{`${hechos} de ${PASOS.length}`}</Etiqueta>
+        Primeros pasos <Etiqueta>{`${hechos} de ${pasos.length}`}</Etiqueta>
       </h2>
       <ul className="lista">
-        {PASOS.map(([hito, nombre, vista]) => (
+        {pasos.map(([hito, nombre, vista]) => (
           <li key={hito}>
             <span>
               <Etiqueta tono={hitos[hito] ? 'bien' : undefined}>

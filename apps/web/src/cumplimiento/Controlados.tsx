@@ -60,7 +60,11 @@ export function Controlados({ rol }: { rol: string }) {
         detalle="Cada venta de un controlado se asienta sola al cobrar, con su correlativo. El saldo del libro es lo que hay en los lotes."
         acciones={
           <>
-            <button className="boton" disabled={!datos} onClick={() => setViendo('libro')}>
+            <button
+              className="boton"
+              disabled={!datos || datos.hayMas}
+              onClick={() => setViendo('libro')}
+            >
               Imprimir libro
             </button>
             <button className="boton principal" onClick={() => setViendo('balance')}>
@@ -168,7 +172,9 @@ export function Controlados({ rol }: { rol: string }) {
           { titulo: 'Saldo', numero: true, celda: (a) => <b>{a.saldo}</b> },
         ]}
       />
-      {datos?.hayMas && <p className="tenue">Hay más. Acorta las fechas.</p>}
+      {datos?.hayMas && (
+        <p className="tenue">Hay más. Acorta las fechas para verlo e imprimirlo completo.</p>
+      )}
       {viendo === 'balance' && <BalanceTrimestral alCerrar={() => setViendo(undefined)} />}
       {viendo === 'libro' && datos && (
         <Dialogo ancho titulo="Libro de control" alCerrar={() => setViendo(undefined)}>

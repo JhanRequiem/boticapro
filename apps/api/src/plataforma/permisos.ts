@@ -12,7 +12,9 @@ const ROLES_CON = {
   anular: ['cajero', 'quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
   lectura_consolidada: ['dueno'],
   ver_inventario: ['quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
+  /** Panel del dueño y reportes. */
   panel: ['administrador', 'dueno'],
+  crm: ['director_tecnico', 'administrador', 'dueno'],
   /** El libro. El dueño lo ve con los pacientes enmascarados. */
   controlados: ['quimico_farmaceutico', 'director_tecnico', 'dueno'],
   temperatura: ['quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],

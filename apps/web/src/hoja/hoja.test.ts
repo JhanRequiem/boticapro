@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { escribirXlsx, hojaDe } from './escribir';
-import { aFecha, aNumero, leerCsv, leerHoja } from './leer';
+import { aCantidad, aFecha, aNumero, leerCsv, leerHoja } from './leer';
 
 it('lo que escribe como Excel lo vuelve a leer igual', async () => {
   const libro = escribirXlsx([
@@ -41,4 +41,23 @@ it.each([
   ['1.234,50', '1234.50'],
   ['0,5', '0.5'],
   ['12', '12'],
+  ['-5', '-5'],
 ])('entiende el monto %s', (texto, monto) => expect(aNumero(texto)).toBe(monto));
+
+it.each([
+  ['1,000', '1000'],
+  ['1.000', '1000'],
+  ['12,500.00', '12500.00'],
+  ['-5', '-5'],
+  ['12,5', '12.5'],
+])('entiende la cantidad %s', (texto, cantidad) => expect(aCantidad(texto)).toBe(cantidad));
+
+it('los números de un Excel se leen por su valor, no por cómo los guardó', async () => {
+  const celda = (valor: number) => hojaDe('L', [{ costo: valor }], ['costo']);
+  const leido = async (valor: number) =>
+    (await leerHoja(new File([escribirXlsx([celda(valor)])], 'a.xlsx')))[1]![0]!;
+  expect(aNumero(await leido(0.00000012))).toBe('0');
+  expect(aNumero(await leido(0.07 + Number.EPSILON / 8))).toBe('0.07');
+  // 1.234 en un Excel es una unidad y fracción, no mil doscientas.
+  expect(Number(aCantidad(await leido(1.234)))).toBe(1.234);
+});

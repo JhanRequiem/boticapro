@@ -16,7 +16,7 @@ export function Contar({
   alContar: (mensaje: string) => void;
 }) {
   const [texto, setTexto] = useState('');
-  const { datos, falla, recargar } = useDatos<{ lotes: Lote[] }>(
+  const { datos, falla, recargar } = useDatos<{ lotes: Lote[]; hayMas: boolean }>(
     `lotes?buscar=${encodeURIComponent(texto)}`,
     texto ? 200 : 0,
   );
@@ -117,6 +117,7 @@ export function Contar({
             </tbody>
           </table>
         </div>
+        {datos?.hayMas && <p className="tenue">Hay más. Busca para acortar la lista.</p>}
         <Falla mensaje={mensaje} />
         <div className="acciones">
           <button className="boton principal" disabled={ocupado || llenos.length === 0}>

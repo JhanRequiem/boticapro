@@ -21,7 +21,7 @@ Qué está construido, qué funciona con piezas de prueba y qué se decidió cua
 - **Contar el inventario** lo hacen el director técnico y el administrador (RN-INV-08). El dueño no, para que quien vigila el resultado no sea quien lo ajusta.
 - **Inicio no muestra el efectivo esperado en caja.** El cierre es a ciegas (RN-CAJ-02) y mostrarlo antes lo anula.
 - **Encargos:** el cajero ve el teléfono completo, porque tiene que llamar. El mensaje de WhatsApp no nombra el medicamento.
-- **Facturas XML:** nunca se adivina qué producto es una descripción. Se vincula una vez, con su presentación, y queda aprendido.
+- **Facturas XML:** nunca se adivina qué producto es una descripción. Se vincula una vez, con su presentación, y queda aprendido. El costo sale del valor de la línea, con su descuento. Una factura en otra moneda se registra a mano, en soles.
 - **Vencimiento:** nunca viene puesto. Se copia del envase (RN-INV-07).
 - **Una orden de compra** nace enviada: no hay paso de borrador.
 - **Producto nuevo:** sale siempre del catálogo maestro. Si no está, lo agrega el proveedor en su consola.
@@ -41,12 +41,31 @@ Qué está construido, qué funciona con piezas de prueba y qué se decidió cua
 
 - **El alta tiene los dos caminos** (D-05): la botica se registra sola desde el sitio, o la crea un operador. La prueba dura 14 días y no pide tarjeta.
 - **Sin pago nunca se esconden datos.** Una cuenta suspendida o con la prueba vencida queda en solo lectura: ve, exporta y puede pagar.
-- **Cobro:** una vez por mes calendario. Si la tarjeta rechaza, se reintenta a los días 1, 3 y 7, y al día 10 se suspende. Mientras tanto la botica opera normal.
+- **Cobro:** una vez por mes calendario. Si la tarjeta rechaza, se reintenta a los días 1, 3 y 7, y al día 10 se suspende. Mientras tanto la botica opera normal. Reintentar a mano no adelanta la suspensión, y una cuenta cancelada no se cobra.
+- **Dejar la tarjeta durante la prueba no la acorta:** el primer cobro llega al terminar. Es el mes calendario completo; no se cobra por días. Cancelar se pide desde «Ayuda» y lo hace un operador.
 - **Plan Cadena:** se cobran tres sedes como mínimo.
 - **Bajar de plan** se rechaza si las sedes o los usuarios no caben. No se desactiva a nadie por su cuenta.
 - **Controlados sin el módulo:** una botica del plan Botica puede vender un controlado con su receta, y el asiento del libro se guarda igual. Si después contrata el módulo, no le falta historia.
-- **Soporte:** solo lectura y sin datos de paciente. El enlace sirve una vez y vence en cinco minutos; la sesión dura una hora. La botica ve quién entró, por qué y cuánto duró.
-- **Traer el inventario** lo hace la botica en su pantalla. La consola ve el avance por hitos, no los datos. Una fila sin vencimiento no entra.
+- **Soporte:** solo lectura y sin datos de paciente. El enlace sirve una vez y vence en cinco minutos; la sesión dura una hora. Tampoco ve los nombres ni los teléfonos de los clientes en el CRM y los encargos. La botica ve quién entró, por qué y cuánto duró.
+- **Traer el inventario** lo hace la botica en su pantalla. La consola ve el avance por hitos, no los datos. Una fila sin vencimiento, vencida o con una cantidad que no sea entera y positiva no entra, y la pantalla dice por qué. Volver a subir el archivo no duplica el stock de lo que ya entró.
 - **Contactos:** cada uno le toca al comercial con menos pendientes. La prospección y los gremios se registran a mano con su origen. Las comisiones de socios no están construidas.
 - **Blog en Markdown** (D-10), con diez artículos. Las normas que citan se revisaron en diciembre de 2026.
 - **30 % de genéricos:** al revisar la norma salió que exceptúa a las microempresas. La pantalla lo dice; falta decidir si se apaga el aviso para ellas.
+
+## Fase 5 · Varias sedes, clientes y reportes
+
+- **Traslados en dos pasos:** la mercadería sale al enviarla y entra cuando alguien del destino la recibe. Llega al costo con que salió, aunque en el origen se haya comprado después a otro precio. Se recibe la guía completa; lo roto o lo que falte se registra en el destino con una baja o un conteo.
+- **La guía es interna.** La guía de remisión electrónica de SUNAT no está construida: va con el PSE u OSE (D-05).
+- **El dueño ve todas sus sedes juntas** en el panel y los reportes. El administrador, solo la suya.
+- **Qué señala el panel** (últimos 30 días): dos o más cierres con faltante de la misma persona; más de la mitad de las anulaciones en una sola persona, si hay al menos cuatro; faltantes al contar; y lotes vencidos o por vencer. Son avisos para revisar, no acusaciones. El resumen semanal por WhatsApp del prototipo no se envía: falta contratar ese servicio.
+- **Crédito de clientes** (RN-CLI-04, regla nueva): la línea empieza en 0 y la fija quien ve costos. El cajero no ve cuánto debe el cliente, y por eso no registra abonos.
+- **Quién sigue un tratamiento** es dato de salud aunque no se diga cuál. En «Recompra» solo el director técnico ve los nombres; el administrador y el dueño ven cuántos son. A quien no ve pacientes, la lista y la ficha no le dicen siquiera quién tiene uno.
+- **Los mensajes los manda una persona**, uno por uno, desde el WhatsApp de la botica. El texto no nombra medicamentos ni promete descuentos. El sistema anota a quién se escribió y no lo vuelve a sugerir en 15 días. No se cuentan respuestas: se cuenta quién volvió a comprar.
+- **Cumpleaños sin año.** Para saludar no hace falta la edad.
+- **Reportes:** la nota de crédito resta en su fecha y a quien hizo la venta. No se calculan comisiones: el porcentaje lo decide cada botica.
+- **Lista de clientes:** cuando el químico o el director técnico la abren queda un asiento por la lista, no uno por persona.
+
+## Lo que se dejó anotado de la revisión final
+
+- **Dos personas a la vez sobre el mismo lote** (una vende y otra cuenta o traslada) pueden chocar. Los datos quedan bien, pero una verá «Algo falló» y tendrá que repetir. Falta reintentar solo.
+- **Los cobros de cada hora van en un solo bloque.** Con la pasarela de prueba no pasa nada. Antes de conectar la real (D-06), cada cobro debe guardarse por su cuenta.

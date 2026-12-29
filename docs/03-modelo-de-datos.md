@@ -63,6 +63,9 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 
 ### Clientes
 - **cliente**, **consentimiento** (finalidad, fecha, usuario, revocación) y **tratamiento_cliente** (dato de salud).
+- **traslado** y **traslado_item**: lotes de una sede a otra, con quién envió y quién recibió. La base solo deja recibirlo una vez y en su destino.
+- **abono_cliente**: lo que un cliente paga de su crédito, atado al turno de caja. **contacto_cliente**: a quién se le escribió y por qué segmento, sin el texto.
+- **v_venta**, **v_venta_linea**, **v_saldo_cliente**: vistas de las que salen Inicio, panel, reportes y saldos (migración 0008).
 - **encargo**: lo que el cliente pidió y no había. Exige cliente o teléfono.
 
 ### Cumplimiento y control

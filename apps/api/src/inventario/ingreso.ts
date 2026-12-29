@@ -28,9 +28,18 @@ export interface LoteIngresado {
   costoUnitario: string;
 }
 
+/** Una entrada ya revisada. */
+interface Entrada {
+  productoId: string;
+  lote: string;
+  vencimiento: string;
+  cantidad: number;
+  costo: string;
+}
+
 /**
  * La única puerta de entrada de mercadería (RN-INV-07): ingreso manual, recepción de
- * órdenes, importación de XML y carga inicial. No insertes lotes de compra desde otro lugar.
+ * órdenes, importación de XML, carga inicial y lo que llega de otra sede. No insertes lotes de compra desde otro lugar.
  */
 @Injectable()
 export class Ingreso {
@@ -63,6 +72,31 @@ export class Ingreso {
       );
     }
 
+    return this.entrar(
+      { productoId, lote, vencimiento, cantidad, costo },
+      origen.inicial ? 'ingreso_inicial' : 'ingreso_compra',
+      motivo,
+      origen.recepcionId ? { tipo: 'recepcion', id: origen.recepcionId } : undefined,
+    );
+  }
+
+  /**
+   * Lo que llega de otra sede: el mismo lote, vencimiento y costo con que salió (RN-INV-10).
+   * No se revisa el vencimiento: si venció en el camino, igual está aquí y hay que contarlo.
+   */
+  porTraslado(entrada: Entrada, traslado: { id: string; guia: string }): Promise<LoteIngresado> {
+    return this.entrar(entrada, 'traslado_entrada', `Traslado ${traslado.guia}`, {
+      tipo: 'traslado',
+      id: traslado.id,
+    });
+  }
+
+  private async entrar(
+    { productoId, lote, vencimiento, cantidad, costo }: Entrada,
+    tipo: 'ingreso_inicial' | 'ingreso_compra' | 'traslado_entrada',
+    motivo: string,
+    documento?: { tipo: 'recepcion' | 'traslado'; id: string },
+  ): Promise<LoteIngresado> {
     // El lote nace con stock 0 (RN-INV-02). Si ya existe con el mismo vencimiento, su costo
     // pasa a ser el promedio ponderado del lote (RN-INV-05). Todo en una orden, que deja la
     // fila bloqueada: dos ingresos a la vez no calculan sobre el mismo stock.
@@ -84,8 +118,7 @@ export class Ingreso {
         (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, documento_tipo,
          documento_id, motivo, usuario_id)
       VALUES (app.tenant_actual(), app.sede_actual(), ${fila.id}, ${productoId},
-              ${origen.inicial ? 'ingreso_inicial' : 'ingreso_compra'}, ${cantidad}, ${costo},
-              ${origen.recepcionId ? 'recepcion' : null}, ${origen.recepcionId ?? null}, ${motivo},
+              ${tipo}, ${cantidad}, ${costo}, ${documento?.tipo ?? null}, ${documento?.id ?? null}, ${motivo},
               app.usuario_actual())`.execute(this.base.tx);
     const { rows: stock } = await sql<{ stock: number }>`
       SELECT stock FROM app.lote WHERE id = ${fila.id}`.execute(this.base.tx);

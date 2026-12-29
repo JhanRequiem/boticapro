@@ -6,7 +6,7 @@ import { ComprasModule } from './compras/compras.module.js';
 import { CuentaModule } from './cuenta/cuenta.module.js';
 import { CumplimientoModule } from './cumplimiento/cumplimiento.module.js';
 import { DispensacionModule } from './dispensacion/dispensacion.module.js';
-import { InicioModule } from './reportes/inicio.module.js';
+import { ReportesModule } from './reportes/reportes.module.js';
 import { IntegracionesModule } from './integraciones/integraciones.module.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { PlataformaModule } from './plataforma/plataforma.module.js';
@@ -26,7 +26,7 @@ import { VentaModule } from './venta/venta.module.js';
     DispensacionModule,
     CumplimientoModule,
     CuentaModule,
-    InicioModule,
+    ReportesModule,
   ],
   controllers: [SaludController],
 })

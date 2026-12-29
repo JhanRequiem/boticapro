@@ -210,7 +210,8 @@ interface Reclamo {
   respuesta: string | null;
   respondidoEn: string | null;
 }
-const hojaDe = (r: Reclamo) => `${String(r.numero).padStart(5, '0')}-${r.creadoEn.slice(0, 4)}`;
+const hojaDe = (r: Reclamo) =>
+  `${String(r.numero).padStart(5, '0')}-${fechaYHora(r.creadoEn).slice(6, 10)}`;
 
 function Hoja({ reclamo: r, alCerrar }: { reclamo: Reclamo; alCerrar: () => void }) {
   const [respuesta, setRespuesta] = useState('');

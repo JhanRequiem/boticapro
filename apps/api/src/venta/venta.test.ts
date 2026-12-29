@@ -377,6 +377,7 @@ describe('F1-07 · pagos', () => {
     const lineas = [await linea(PANADOL, 1, 1)];
     const pagos = [{ medio: 'credito', monto: '0.60' }];
     await noCobra(409, { codigo: 'CLIENTE_REQUERIDO' }, lineas, '', 'cajero', { pagos });
+    await api.sql(`UPDATE app.cliente SET limite_credito = 100 WHERE id = '${ROSA_QUISPE}'`);
     await cobrar(lineas, '', 'cajero', { pagos, clienteId: ROSA_QUISPE });
   });
 });

@@ -160,10 +160,7 @@ export class Cobro {
   }
 
   private revisarPagos(pagos: Pago[], total: string): void {
-    const suma = pagos.reduce(
-      (acumulado, { monto }) => acumulado.plus(decimal(monto)),
-      decimal('0'),
-    );
+    const suma = sumar(pagos);
     if (!suma.equals(decimal(total))) {
       throw new ConflictException(
         cuerpoDeError(
@@ -189,9 +186,35 @@ export class Cobro {
       SELECT id, tipo_documento AS tipo, numero_documento AS documento, nombre
         FROM app.cliente WHERE id = ${clienteId}`.execute(this.base.tx);
     if (!rows[0]) throw datosInvalidos('Ese cliente no está en tu botica');
+    const aCredito = pagos.filter(({ medio }) => medio === 'credito');
+    if (aCredito.length > 0) await this.exigirCredito(clienteId, aMonto(sumar(aCredito)));
     if (tipo === '01' && rows[0].tipo !== 'RUC') {
       throw falta('Una factura necesita el RUC del cliente');
     }
     return rows[0];
   }
+
+  /** RN-CLI-04: la venta a crédito cabe en la línea. No dice cuánto debe: el cajero no lo ve. */
+  private async exigirCredito(clienteId: string, monto: string) {
+    // La fila queda tomada: dos ventas a la vez no usan el mismo saldo libre.
+    await sql`SELECT 1 FROM app.cliente WHERE id = ${clienteId} FOR UPDATE`.execute(this.base.tx);
+    const alcanza = await this.base.leyendoTodasLasSedes(async () => {
+      const { rows } = await sql<{ alcanza: boolean }>`
+        SELECT c.limite_credito >= coalesce((SELECT saldo FROM app.v_saldo_cliente WHERE cliente_id = c.id), 0)
+               + ${monto}::numeric AS alcanza
+          FROM app.cliente c WHERE c.id = ${clienteId}`.execute(this.base.tx);
+      return rows[0]!.alcanza;
+    });
+    if (!alcanza) {
+      throw new ConflictException(
+        cuerpoDeError(
+          'CREDITO_INSUFICIENTE',
+          'La venta no cabe en la línea de crédito del cliente. Cobra con otro medio o pide que se la amplíen',
+        ),
+      );
+    }
+  }
 }
+
+const sumar = (pagos: Pago[]) =>
+  pagos.reduce((total, { monto }) => total.plus(decimal(monto)), decimal('0'));

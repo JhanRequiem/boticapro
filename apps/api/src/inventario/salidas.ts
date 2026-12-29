@@ -51,7 +51,7 @@ export class Salidas {
       RETURNING id`.execute(tx);
     const id = rows[0]!.id;
     for (const lote of ordenados(lotes)) {
-      await this.sacar(lote, 'canje_salida', `Canje, acta ${acta}`, id);
+      await this.sacar(lote, 'canje_salida', `Canje, acta ${acta}`, { tipo: 'canje', id });
       await sql`
         INSERT INTO app.canje_item (tenant_id, canje_id, lote_id, unidades)
         VALUES (app.tenant_actual(), ${id}, ${lote.loteId}, ${lote.unidades})`.execute(tx);
@@ -99,7 +99,7 @@ export class Salidas {
 
   /** Lo que se destruye o se pierde: sin contraparte, así que exige decir por qué. */
   async darDeBaja(lote: LoteQueSale, motivo: string) {
-    await this.sacar(lote, 'baja', motivo, null);
+    await this.sacar(lote, 'baja', motivo);
     await this.bitacora.registrar({
       accion: 'baja',
       entidad: 'lote',
@@ -109,11 +109,12 @@ export class Salidas {
     return { loteId: lote.loteId };
   }
 
-  private async sacar(
+  /** Toda salida que no es venta: revisa que el lote sea de aquí y que alcance. */
+  async sacar(
     { loteId, unidades }: LoteQueSale,
-    tipo: 'canje_salida' | 'baja',
+    tipo: 'canje_salida' | 'baja' | 'traslado_salida',
     motivo: string,
-    canjeId: string | null,
+    documento?: { tipo: 'canje' | 'traslado'; id: string },
   ): Promise<void> {
     const { rows } = await sql<{ numero: string; stock: number }>`
       SELECT numero, stock FROM app.lote WHERE id = ${loteId} AND sede_id = app.sede_actual() FOR UPDATE
@@ -132,11 +133,11 @@ export class Salidas {
         (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, documento_tipo,
          documento_id, motivo, usuario_id)
       SELECT tenant_id, sede_id, id, producto_id, ${tipo}, ${-unidades}, costo_unitario,
-             ${canjeId ? 'canje' : null}, ${canjeId}, ${motivo}, app.usuario_actual()
+             ${documento?.tipo ?? null}, ${documento?.id ?? null}, ${motivo}, app.usuario_actual()
         FROM app.lote WHERE id = ${loteId}`.execute(this.base.tx);
   }
 }
 
 /** Siempre en el mismo orden, para que dos salidas a la vez se esperen en vez de trabarse. */
-const ordenados = (lotes: LoteQueSale[]) =>
+export const ordenados = (lotes: LoteQueSale[]) =>
   lotes.toSorted((a, b) => a.loteId.localeCompare(b.loteId));
