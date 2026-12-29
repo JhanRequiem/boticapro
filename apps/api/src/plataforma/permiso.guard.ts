@@ -20,7 +20,7 @@ export class PermisoGuard implements CanActivate {
       .getAll<(Permiso | undefined)[]>(EXIGE, [ejecucion.getClass(), ejecucion.getHandler()])
       .filter((permiso) => permiso !== undefined);
     const { sesion } = ejecucion.switchToHttp().getRequest<PeticionConSesion>();
-    const permisos = permisosDe(sesion?.rol);
+    const permisos = permisosDe(sesion);
 
     const falta = exigidos.find((permiso) => !permisos.has(permiso));
     if (falta) {

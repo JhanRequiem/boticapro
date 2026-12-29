@@ -4,6 +4,7 @@ import type { PeticionConSesion } from '../plataforma/sesion.guard.js';
 import { esUuid } from '../plataforma/uuid.js';
 import { Clientes, leerDocumento } from './clientes.js';
 import { Encargos, PASOS_A_MANO } from './encargos.js';
+import { Modulo } from '../plataforma/permisos.js';
 
 @Controller()
 export class ClientesController {
@@ -15,7 +16,7 @@ export class ClientesController {
   @Post('clientes/consulta')
   @HttpCode(200)
   consultar(@Body() cuerpo: unknown, @Req() peticion: PeticionConSesion) {
-    return this.clientes.consultar(leerDocumento(campos(cuerpo).documento), peticion.sesion!.rol);
+    return this.clientes.consultar(leerDocumento(campos(cuerpo).documento), peticion.sesion!);
   }
 
   @Post('clientes')
@@ -24,16 +25,18 @@ export class ClientesController {
     return this.clientes.registrar(
       leerDocumento(documento),
       leerTexto(nombre, 'Escribe el nombre del cliente'),
-      peticion.sesion!.rol,
+      peticion.sesion!,
     );
   }
 
   @Get('encargos')
+  @Modulo('encargos')
   listarEncargos() {
     return this.encargos.listar();
   }
 
   @Post('encargos/:id/estado')
+  @Modulo('encargos')
   @HttpCode(200)
   avanzarEncargo(@Param('id') id: string, @Body() cuerpo: unknown) {
     const estado = PASOS_A_MANO.find((paso) => paso === campos(cuerpo).estado);
@@ -42,6 +45,7 @@ export class ClientesController {
   }
 
   @Post('encargos')
+  @Modulo('encargos')
   encargar(@Body() cuerpo: unknown) {
     const { productoId, unidades, clienteId, telefono } = campos(cuerpo);
     if (!esUuid(productoId)) throw datosInvalidos('Elige el producto');

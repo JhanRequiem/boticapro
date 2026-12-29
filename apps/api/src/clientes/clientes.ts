@@ -11,8 +11,7 @@ import { BaseDatos } from '../plataforma/base-datos.js';
 import { Bitacora } from '../plataforma/bitacora.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
 import { datosInvalidos } from '../plataforma/leer.js';
-import { permisosDe } from '../plataforma/permisos.js';
-import type { Rol } from '../plataforma/sesiones.js';
+import { permisosDe, type Quien } from '../plataforma/permisos.js';
 
 /** `numero_documento` va con ese nombre: es lo que hace enmascarar la ficha (doc 05 §2). */
 export interface Cliente {
@@ -38,16 +37,16 @@ export class Clientes {
   ) {}
 
   /** El cliente con ese documento. Si es nuevo, pregunta su nombre al servicio y lo crea (RN-CLI-03). */
-  async consultar(documento: string, rol: Rol): Promise<Cliente> {
+  async consultar(documento: string, quien: Quien): Promise<Cliente> {
     const cliente =
       (await this.buscar(documento)) ??
       (await this.crear(documento, await this.nombreDe(documento)));
-    return this.entregar(cliente, rol);
+    return this.entregar(cliente, quien);
   }
 
   /** Con el nombre escrito a mano, si el servicio no lo encontró o no respondió. */
-  async registrar(documento: string, nombre: string, rol: Rol): Promise<Cliente> {
-    return this.entregar(await this.crear(documento, nombre), rol);
+  async registrar(documento: string, nombre: string, quien: Quien): Promise<Cliente> {
+    return this.entregar(await this.crear(documento, nombre), quien);
   }
 
   private async nombreDe(documento: string): Promise<string> {
@@ -92,8 +91,8 @@ export class Clientes {
   }
 
   /** El serializador enmascara a quien no puede ver pacientes; a los demás se les anota (RN-CLI-01). */
-  private async entregar(cliente: Cliente, rol: Rol): Promise<Cliente> {
-    if (permisosDe(rol).has('paciente')) {
+  private async entregar(cliente: Cliente, quien: Quien): Promise<Cliente> {
+    if (permisosDe(quien).has('paciente')) {
       await this.bitacora.registrar({
         accion: 'ver_paciente',
         entidad: 'cliente',

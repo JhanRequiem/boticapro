@@ -42,7 +42,7 @@ export class VentaController {
   @Post('ventas/cotizar')
   @HttpCode(200)
   cotizar(@Body() cuerpo: unknown, @Req() peticion: PeticionConSesion) {
-    return this.mostrador.cotizar(leerLineas(campos(cuerpo).lineas), peticion.sesion!.rol);
+    return this.mostrador.cotizar(leerLineas(campos(cuerpo).lineas), peticion.sesion!);
   }
 
   @Post('ventas/cobrar')
@@ -61,7 +61,7 @@ export class VentaController {
         lineas: leerLineas(lineas),
         pagos: leerPagos(pagos),
       },
-      peticion.sesion!.rol,
+      peticion.sesion!,
     );
   }
 

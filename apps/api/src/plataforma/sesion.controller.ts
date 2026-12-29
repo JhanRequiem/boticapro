@@ -16,6 +16,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { SinContexto, SinSede } from './contexto.js';
+import { Siempre } from './permisos.js';
 import { cuerpoDeError } from './error-http.js';
 import { COOKIE_SESION, type PeticionConSesion } from './sesion.guard.js';
 import { Sesiones, type Sesion } from './sesiones.js';
@@ -33,6 +34,7 @@ interface Respuesta {
 }
 
 @Controller('sesion')
+@Siempre()
 export class SesionController {
   constructor(@Inject(Sesiones) private readonly sesiones: Sesiones) {}
 
@@ -69,13 +71,33 @@ export class SesionController {
     if (!sesion)
       throw new UnauthorizedException(cuerpoDeError('SESION_REQUERIDA', 'Inicia sesión'));
     respuesta.cookie(COOKIE_SESION, ingreso.token, { ...ATRIBUTOS, maxAge: DURACION_MS });
-    return this.describir(sesion);
+    return this.describir(sesion, ingreso.token);
+  }
+
+  /** El equipo de soporte entra con el enlace que le dio la consola (doc 05 §5). */
+  @Post('soporte')
+  @HttpCode(200)
+  @SinContexto()
+  async entrarComoSoporte(
+    @Body() cuerpo: unknown,
+    @Res({ passthrough: true }) respuesta: Respuesta,
+  ) {
+    const { pase } = (cuerpo ?? {}) as Record<string, unknown>;
+    const token = esTexto(pase, 100) ? await this.sesiones.abrirSoporte(pase) : undefined;
+    const sesion = token && (await this.sesiones.leer(token));
+    if (!sesion) {
+      throw new UnauthorizedException(
+        cuerpoDeError('SESION_REQUERIDA', 'Ese enlace de soporte ya se usó o venció'),
+      );
+    }
+    respuesta.cookie(COOKIE_SESION, token, { ...ATRIBUTOS, maxAge: 60 * 60 * 1000 });
+    return this.describir(sesion, token);
   }
 
   @Get()
   @SinSede()
   consultar(@Req() peticion: PeticionConSesion) {
-    return this.describir(peticion.sesion!);
+    return this.describir(peticion.sesion!, peticion.token!);
   }
 
   @Put('sede')
@@ -97,7 +119,7 @@ export class SesionController {
     if (!(await this.sesiones.elegirSede(peticion.token!, sedeId))) {
       throw new ForbiddenException(cuerpoDeError('PERMISO_SEDE', 'No tienes acceso a esa sede'));
     }
-    return this.describir({ ...peticion.sesion!, sedeId });
+    return this.describir({ ...peticion.sesion!, sedeId }, peticion.token!);
   }
 
   @Delete()
@@ -111,12 +133,18 @@ export class SesionController {
     respuesta.clearCookie(COOKIE_SESION, ATRIBUTOS);
   }
 
-  private async describir({ usuarioId, nombre, rol, empresa, sedeId }: Sesion) {
+  private async describir(sesion: Sesion, token: string) {
+    const { usuarioId, nombre, rol, empresa, sedeId, soporte, plan, modulos, cuenta } = sesion;
     return {
       usuario: { id: usuarioId, nombre, rol },
       empresa,
       sedeId,
-      sedes: await this.sesiones.sedesDe(usuarioId),
+      soporte,
+      plan,
+      modulos,
+      cuenta,
+      pruebaHasta: sesion.pruebaHasta,
+      sedes: await this.sesiones.sedesDe(token),
     };
   }
 }

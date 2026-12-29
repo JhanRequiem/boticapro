@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Module, Query, Req } from '@nestjs/common';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { establecimiento } from '../plataforma/establecimiento.js';
 import { datosInvalidos, leerDia } from '../plataforma/leer.js';
-import { Exige } from '../plataforma/permisos.js';
+import { Exige, Modulo } from '../plataforma/permisos.js';
 import type { PeticionConSesion } from '../plataforma/sesion.guard.js';
 import { Libro, type Rango } from './libro.js';
 
@@ -21,6 +21,7 @@ export function leerTrimestre(valor: unknown): Rango & { trimestre: string } {
 }
 
 @Controller('controlados')
+@Modulo('controlados')
 @Exige('controlados')
 export class ControladosController {
   constructor(
@@ -40,7 +41,7 @@ export class ControladosController {
     };
     return {
       establecimiento: await establecimiento(this.base),
-      ...(await this.libro.ver(rango, peticion.sesion!.rol)),
+      ...(await this.libro.ver(rango, peticion.sesion!)),
     };
   }
 

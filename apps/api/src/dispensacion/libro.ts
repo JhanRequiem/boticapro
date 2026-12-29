@@ -2,8 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { Bitacora } from '../plataforma/bitacora.js';
-import { permisosDe } from '../plataforma/permisos.js';
-import type { Rol } from '../plataforma/sesiones.js';
+import { permisosDe, type Quien } from '../plataforma/permisos.js';
 
 export interface Rango {
   desde: string;
@@ -53,7 +52,7 @@ export class Libro {
   ) {}
 
   /** Los nombres `paciente…`, `diagnostico` y `adquiriente` se enmascaran solos para quien no dispensa. */
-  async ver({ desde, hasta }: Rango, rol: Rol) {
+  async ver({ desde, hasta }: Rango, quien: Quien) {
     const { rows: asientos } = await sql<{ recetaId: string | null }>`
       ${ASIENTOS}
       SELECT a.producto, a.libro, a.lista, a.en, a.tipo, a.cantidad, a.saldo, a.correlativo,
@@ -66,7 +65,7 @@ export class Libro {
         LEFT JOIN app.usuario u ON u.id = a.usuario_id
        WHERE a.dia BETWEEN ${desde} AND ${hasta}
        ORDER BY a.en DESC, a.correlativo DESC NULLS LAST LIMIT 1001`.execute(this.base.tx);
-    if (permisosDe(rol).has('paciente') && asientos.some(({ recetaId }) => recetaId)) {
+    if (permisosDe(quien).has('paciente') && asientos.some(({ recetaId }) => recetaId)) {
       const { rows } = await sql<{ sede: string }>`SELECT app.sede_actual() AS sede`.execute(
         this.base.tx,
       );

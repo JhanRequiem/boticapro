@@ -13,7 +13,15 @@ export type Accion =
   | 'baja'
   | 'mapeo_oppf'
   | 'reporte_observatorio'
-  | 'ambiente';
+  | 'ambiente'
+  | 'usuario_alta'
+  | 'usuario_cambio'
+  | 'usuario_desactivado'
+  | 'sede_alta'
+  | 'sede_cambio'
+  | 'cambio_plan'
+  | 'tarjeta'
+  | 'exportacion_datos';
 
 export interface Asiento {
   accion: Accion;

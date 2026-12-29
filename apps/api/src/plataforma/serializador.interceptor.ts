@@ -14,7 +14,7 @@ import { serializar } from './serializar.js';
 export class SerializadorInterceptor implements NestInterceptor {
   intercept(ejecucion: ExecutionContext, siguiente: CallHandler): Observable<unknown> {
     const { sesion } = ejecucion.switchToHttp().getRequest<PeticionConSesion>();
-    const permisos = permisosDe(sesion?.rol);
+    const permisos = permisosDe(sesion);
     return siguiente.handle().pipe(map((respuesta: unknown) => serializar(respuesta, permisos)));
   }
 }

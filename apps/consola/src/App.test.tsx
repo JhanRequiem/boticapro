@@ -21,6 +21,14 @@ function conApi(rutas: Record<string, [number, unknown?]>) {
 const escribir = (etiqueta: string, value: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } });
 
+// jsdom no trae las ventanas.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -74,4 +82,62 @@ it('solo deja publicar cuando se escribe qué cambia', async () => {
   expect(pedidos.find(({ ruta }) => ruta.endsWith('publicar'))!.cuerpo).toEqual({
     nota: 'Alerta 1',
   });
+});
+
+const CUENTA = {
+  tenantId: 't',
+  plan: 'Cadena',
+  planCodigo: 'cadena',
+  estado: 'activa',
+  altaEn: '2026-06-01T15:00:00Z',
+  pruebaHasta: null,
+  mensual: '297.00',
+  origen: null,
+  senales: [],
+  uso: {
+    ruc: '20601234567',
+    razonSocial: 'Botica X S.A.C.',
+    nombre: 'Botica X',
+    sedes: 3,
+    usuarios: 5,
+    ultimoAcceso: null,
+    comprobantesMes: 10,
+    hitos: {},
+  },
+};
+
+it('entra como soporte solo con motivo, detalle y autorización, y da un enlace de un uso', async () => {
+  const pedidos = conApi({
+    'GET /api/sesion': [200, { operador: { ...OPERADOR, rol: 'soporte' } }],
+    'GET /api/cuentas': [200, { cuentas: [CUENTA] }],
+    'POST /api/cuentas/t/soporte': [201, { pase: 'abc' }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Entrar como soporte a Botica X' }));
+  escribir('Qué vas a revisar', 'Boleta rechazada');
+  fireEvent.click(screen.getByLabelText('La botica autorizó este acceso'));
+  fireEvent.click(screen.getByRole('button', { name: 'Crear acceso' }));
+  const enlace = await screen.findByRole('link', { name: 'Abrir la botica' });
+  expect(enlace.getAttribute('href')).toMatch(/#soporte=abc$/);
+  expect(pedidos.at(-1)!.cuerpo).toMatchObject({ detalle: 'Boleta rechazada', autorizado: true });
+  // Soporte atiende; no vende ni administra.
+  expect(screen.queryByRole('button', { name: 'Contactos' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Operadores' })).toBeNull();
+});
+
+it('muestra el secreto de un operador nuevo una sola vez', async () => {
+  const pedidos = conApi({
+    'GET /api/sesion': [200, { operador: { ...OPERADOR, rol: 'administrador' } }],
+    'GET /api/panel': [200, { cuentas: [CUENTA], historia: [], embudo: {} }],
+    'GET /api/operadores': [200, { operadores: [] }],
+    'POST /api/operadores': [201, { secreto: 'ABCDEFGH' }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Operadores' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Nuevo operador' }));
+  escribir('Nombre', 'Ana');
+  escribir('Correo', 'ana@consola.test');
+  fireEvent.click(screen.getByRole('button', { name: 'Crear operador' }));
+  expect(await screen.findByText('ABCD EFGH')).toBeDefined();
+  expect(pedidos.at(-2)!.cuerpo ?? pedidos.at(-1)!.cuerpo).toMatchObject({ rol: 'soporte' });
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+  expect(screen.queryByText('ABCD EFGH')).toBeNull();
 });

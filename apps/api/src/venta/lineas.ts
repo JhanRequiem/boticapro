@@ -13,8 +13,7 @@ import {
   leerTexto,
   MAXIMO_ENTERO,
 } from '../plataforma/leer.js';
-import { permisosDe } from '../plataforma/permisos.js';
-import type { Rol } from '../plataforma/sesiones.js';
+import { permisosDe, type Quien } from '../plataforma/permisos.js';
 import { esUuid } from '../plataforma/uuid.js';
 
 export interface Receta {
@@ -74,7 +73,7 @@ export function leerLineas(valor: unknown): LineaPedida[] {
 export async function prepararLineas(
   tx: Transaction<Esquema>,
   pedidas: LineaPedida[],
-  rol: Rol,
+  quien: Quien,
 ): Promise<Linea[]> {
   const { rows } = await sql<{
     id: string;
@@ -119,7 +118,7 @@ export async function prepararLineas(
       precio: fila.precio,
       afectacionIgv: fila.afectacionIgv,
       libro: fila.libro,
-      receta: revisarReceta(fila.condicionVenta, fila.producto, receta, rol),
+      receta: revisarReceta(fila.condicionVenta, fila.producto, receta, quien),
     };
   });
 }
@@ -129,10 +128,10 @@ function revisarReceta(
   condicion: string,
   producto: string,
   receta: unknown,
-  rol: Rol,
+  quien: Quien,
 ): Receta | null {
   if (condicion === 'sin_receta') return null;
-  if (!permisosDe(rol).has('dispensar')) {
+  if (!permisosDe(quien).has('dispensar')) {
     throw new ForbiddenException(
       cuerpoDeError(
         'PERMISO_DISPENSAR',

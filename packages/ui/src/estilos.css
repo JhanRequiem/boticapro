@@ -1214,7 +1214,7 @@ fieldset {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   max-width: 460px;
 }
-.vista > .tarjeta + :is(.campo, .filtros, .tenue) {
+.vista > .tarjeta + :is(.campo, .filtros, .tenue, .indicadores) {
   margin-top: 18px;
 }
 @media screen {
@@ -1226,4 +1226,136 @@ fieldset {
   .vista:has(> .hoja) > :not(.hoja) {
     display: none;
   }
+}
+
+/* ---- la cuenta de la botica ---- */
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.planes article {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.planes article[aria-current] {
+  border-color: var(--teal);
+}
+.planes strong {
+  color: var(--navy);
+  font-size: 1.1rem;
+}
+.comunicado {
+  border-color: #bcd3ea;
+  background: #eef5fc;
+  color: var(--navy);
+}
+summary {
+  cursor: pointer;
+}
+summary small {
+  display: block;
+}
+.mensajes {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.mensajes li {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef5fc;
+}
+.mensajes li.propio {
+  justify-self: end;
+  background: var(--ok-bg);
+}
+.mensajes p {
+  white-space: pre-wrap;
+}
+legend {
+  margin-bottom: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+td select {
+  max-width: 280px;
+  padding: 7px 9px;
+  border: 1.5px solid #c3cfdd;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+/* ---- consola: contactos por etapa ---- */
+.kanban {
+  display: grid;
+  grid-auto-columns: minmax(170px, 1fr);
+  grid-auto-flow: column;
+  gap: 10px;
+  margin: 18px 0;
+  padding-bottom: 8px;
+  overflow-x: auto;
+}
+.kanban section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #e9eff6;
+}
+.kanban h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.84rem;
+}
+.kanban button {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kanban button:hover {
+  border-color: var(--teal);
+}
+.kanban small {
+  font-size: 0.76rem;
+}
+.secreto {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #eef5fc;
+  font-family: ui-monospace, monospace;
+  font-size: 1.05rem;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+td small + small {
+  margin-top: 3px;
+}
+.dialogo-cuerpo h3 {
+  margin: 18px 0 8px;
 }
