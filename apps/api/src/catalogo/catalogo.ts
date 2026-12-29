@@ -46,6 +46,8 @@ export interface Producto extends DatosDelMaestro {
   activo: boolean;
   prohibido: boolean;
   presentaciones: Presentacion[];
+  /** Con cuántas unidades se vuelve a pedir en la sede activa. */
+  puntoReposicion: number;
 }
 
 export interface ProductoDelMaestro extends DatosDelMaestro {
@@ -97,7 +99,9 @@ const productos = (soloActivas: boolean) => sql`
                    'codigoBarras', pr.codigo_barras, 'precio', pr.precio::text, 'activa', pr.activa)
                  ORDER BY pr.factor DESC, pr.nombre), '[]')
             FROM app.presentacion pr
-           WHERE pr.producto_id = p.id AND (pr.activa OR NOT ${soloActivas}::boolean)) AS presentaciones
+           WHERE pr.producto_id = p.id AND (pr.activa OR NOT ${soloActivas}::boolean)) AS presentaciones,
+         coalesce((SELECT ps.punto_reposicion FROM app.producto_sede ps
+                    WHERE ps.producto_id = p.id AND ps.sede_id = app.sede_actual()), 0) AS "puntoReposicion"
     FROM app.producto p
     LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
     ${JUNTO_AL_MAESTRO}`;

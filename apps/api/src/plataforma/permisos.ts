@@ -7,6 +7,8 @@ const ROLES_CON = {
   dispensar: ['quimico_farmaceutico', 'director_tecnico'],
   paciente: ['quimico_farmaceutico', 'director_tecnico'],
   editar_inventario: ['director_tecnico', 'administrador', 'dueno'],
+  /** RN-INV-08: quien cuenta no es el dueño, aunque pueda editar el inventario. */
+  contar: ['director_tecnico', 'administrador'],
   anular: ['cajero', 'quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],
   lectura_consolidada: ['dueno'],
   ver_inventario: ['quimico_farmaceutico', 'director_tecnico', 'administrador', 'dueno'],

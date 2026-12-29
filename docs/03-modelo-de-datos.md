@@ -26,6 +26,7 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 
 ### Inventario
 - **lote**: donde vive el stock. Número, vencimiento (date), stock en unidad mínima, costo unitario. Único por (sede, producto, número). Nace con stock 0.
+- **alias_proveedor**: lo que la droguería escribe en su factura → producto y cuántas unidades trae (`factor`). Se aprende al vincular la primera vez.
 - **movimiento_inventario**: el kardex. Cada entrada y salida, con signo, costo, documento de origen y usuario. Solo inserción; el trigger actualiza el lote.
 
 | Tipo de movimiento | Signo | Origen |

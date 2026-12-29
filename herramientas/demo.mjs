@@ -92,9 +92,9 @@ async function cargarDatos() {
   for (const archivo of (await readdir(enRaiz('db', 'migraciones'))).sort()) {
     await cliente.query(await readFile(enRaiz('db', 'migraciones', archivo), 'utf8'));
   }
-  await cliente.query(
-    sinOrdenesDePsql(await readFile(enRaiz('db', 'datos_de_prueba.sql'), 'utf8')),
-  );
+  for (const archivo of ['datos_de_prueba.sql', 'datos_de_demostracion.sql']) {
+    await cliente.query(sinOrdenesDePsql(await readFile(enRaiz('db', archivo), 'utf8')));
+  }
   await cliente.query(`ALTER ROLE boticapro_app LOGIN PASSWORD '${claveApi}'`);
   await cliente.end();
   process.env.DATABASE_URL = `postgres://boticapro_app:${claveApi}@127.0.0.1:${base.options.port}/boticapro_demo`;

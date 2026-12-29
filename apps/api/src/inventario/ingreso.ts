@@ -29,16 +29,22 @@ export interface LoteIngresado {
 }
 
 /**
- * La única puerta de entrada de mercadería (RN-INV-07): el ingreso manual hoy; la
- * recepción de órdenes y la importación de XML cuando existan. No insertes lotes de
- * compra desde otro lugar.
+ * La única puerta de entrada de mercadería (RN-INV-07): ingreso manual, recepción de
+ * órdenes, importación de XML y carga inicial. No insertes lotes de compra desde otro lugar.
  */
 @Injectable()
 export class Ingreso {
   constructor(@Inject(BaseDatos) private readonly base: BaseDatos) {}
 
-  /** @param motivo Lo que dirá el kardex, p. ej. «Ingreso manual». */
-  async registrar(linea: LineaIngreso, motivo: string): Promise<LoteIngresado> {
+  /**
+   * @param motivo Lo que dirá el kardex, p. ej. «Ingreso manual».
+   * @param origen La recepción de donde viene, o que es la carga inicial de una botica nueva.
+   */
+  async registrar(
+    linea: LineaIngreso,
+    motivo: string,
+    origen: { recepcionId?: string; inicial?: boolean } = {},
+  ): Promise<LoteIngresado> {
     const productoId = await this.revisarProducto(linea.productoId);
     // En mayúsculas: «l-2291» y «L-2291» son el mismo lote, no dos.
     const lote = leerTexto(linea.lote, 'Escribe el número de lote', 50).toUpperCase();
@@ -75,9 +81,12 @@ export class Ingreso {
     // El movimiento guarda lo que costó esta compra; el lote, su promedio.
     await sql`
       INSERT INTO app.movimiento_inventario
-        (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, motivo, usuario_id)
-      VALUES (app.tenant_actual(), app.sede_actual(), ${fila.id}, ${productoId}, 'ingreso_compra',
-              ${cantidad}, ${costo}, ${motivo}, app.usuario_actual())`.execute(this.base.tx);
+        (tenant_id, sede_id, lote_id, producto_id, tipo, cantidad, costo_unitario, documento_tipo,
+         documento_id, motivo, usuario_id)
+      VALUES (app.tenant_actual(), app.sede_actual(), ${fila.id}, ${productoId},
+              ${origen.inicial ? 'ingreso_inicial' : 'ingreso_compra'}, ${cantidad}, ${costo},
+              ${origen.recepcionId ? 'recepcion' : null}, ${origen.recepcionId ?? null}, ${motivo},
+              app.usuario_actual())`.execute(this.base.tx);
     const { rows: stock } = await sql<{ stock: number }>`
       SELECT stock FROM app.lote WHERE id = ${fila.id}`.execute(this.base.tx);
     return {
