@@ -66,13 +66,10 @@ export class Libro {
        WHERE a.dia BETWEEN ${desde} AND ${hasta}
        ORDER BY a.en DESC, a.correlativo DESC NULLS LAST LIMIT 1001`.execute(this.base.tx);
     if (permisosDe(quien).has('paciente') && asientos.some(({ recetaId }) => recetaId)) {
-      const { rows } = await sql<{ sede: string }>`SELECT app.sede_actual() AS sede`.execute(
-        this.base.tx,
-      );
       await this.bitacora.registrar({
         accion: 'ver_paciente',
         entidad: 'libro_control',
-        entidadId: rows[0]!.sede,
+        entidadId: await this.base.sedeActual(),
         detalle: { desde, hasta },
       });
     }

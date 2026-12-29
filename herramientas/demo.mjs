@@ -6,13 +6,14 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, readFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { setTimeout as esperar } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const enRaiz = (...partes) => join(RAIZ, ...partes);
@@ -42,7 +43,28 @@ for (const orden of ['install --frozen-lockfile', 'exec tsc -b']) {
     shell: true,
     stdio: 'inherit',
   });
-  if (status !== 0) terminar('No se pudo preparar. Revisa tu internet y vuelve a intentarlo.');
+  if (status !== 0) {
+    terminar(
+      'No se pudo preparar. Si arriba dice «network», «fetch» o «timeout», revisa tu internet y vuelve a intentarlo. Si no, manda una captura de esta ventana.',
+    );
+  }
+}
+
+// Las tres direcciones son fijas porque una enlaza a la otra: si alguna está ocupada, mejor decirlo ya.
+const ocupado = (port) =>
+  new Promise((listo) => {
+    const intento = connect({ port, host: 'localhost' }, () => {
+      intento.destroy();
+      listo(true);
+    });
+    intento.once('error', () => listo(false));
+  });
+for (const puerto of [5173, 5174, 4321]) {
+  if (await ocupado(puerto)) {
+    terminar(
+      `Ya hay un programa en http://localhost:${puerto}. Si es otra ventana de BoticaPro, ciérrala y vuelve a intentarlo.`,
+    );
+  }
 }
 
 const puertoLibre = () =>
@@ -74,9 +96,10 @@ const base = new PostgreSql({
 const urls = {};
 const hijos = [];
 let cerrando = false;
+let pararBase = () => base.stop();
 try {
   await base.initialise();
-  await base.start();
+  await iniciarBase();
   await base.createDatabase('boticapro_demo');
   await cargarDatos();
   await abrirApp();
@@ -84,6 +107,36 @@ try {
   console.error(mensajes.slice(-15).join('\n'));
   console.error(error);
   await cerrar(1);
+}
+
+/**
+ * PostgreSQL se niega a correr como administrador, y hay Windows donde todo corre así. `pg_ctl`
+ * lo arranca soltando esos permisos.
+ */
+async function iniciarBase() {
+  try {
+    await base.start();
+  } catch (error) {
+    if (!WINDOWS || !/administrative permissions/i.test(mensajes.join(''))) throw error;
+    const { pg_ctl } = await import(pathToFileURL(rutaDePostgres()).href);
+    const datos = base.options.databaseDir;
+    const orden = (...partes) =>
+      spawnSync(pg_ctl, [...partes, '-D', datos, '-w'], { stdio: 'ignore' }).status;
+    const opciones = `-p ${base.options.port} -c listen_addresses=127.0.0.1`;
+    if (orden('start', '-l', join(datos, 'registro.log'), '-o', opciones) !== 0) {
+      throw new Error('PostgreSQL no arrancó', { cause: error });
+    }
+    pararBase = async () => {
+      orden('stop', '-m', 'fast');
+      await rm(datos, { recursive: true, force: true });
+    };
+  }
+}
+
+/** Las piezas de Windows las instala `embedded-postgres`, no este proyecto: se buscan desde ahí. */
+function rutaDePostgres() {
+  const desde = createRequire(import.meta.resolve('embedded-postgres'));
+  return desde.resolve('@embedded-postgres/windows-x64');
 }
 
 async function cargarDatos() {
@@ -185,7 +238,11 @@ async function abrirApp() {
     'ignore',
     sitio,
   );
-  conVite('web', process.argv.includes('--sin-navegador') ? [] : ['--open'], { API_URL: api });
+  conVite(
+    'web',
+    ['--strictPort', ...(process.argv.includes('--sin-navegador') ? [] : ['--open'])],
+    { API_URL: api },
+  );
 }
 
 function abrir(archivo, argumentos, entorno, stdio, cwd = RAIZ) {
@@ -216,7 +273,7 @@ async function cerrar(codigo) {
   if (cerrando) return;
   cerrando = true;
   for (const hijo of hijos) hijo.kill();
-  await base.stop().catch(() => {});
+  await pararBase().catch(() => {});
   process.exit(codigo);
 }
 for (const senal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(senal, () => void cerrar(0));

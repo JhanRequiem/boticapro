@@ -97,6 +97,10 @@ export class Caja {
       SELECT p.medio, sum(CASE WHEN c.tipo = '07' THEN -p.monto ELSE p.monto END)::text AS monto
         FROM app.pago p JOIN app.comprobante c ON c.id = p.comprobante_id
        WHERE c.turno_id = ${turno.id} GROUP BY p.medio`.execute(this.base.tx);
+    // Lo que los clientes abonaron de su crédito también está en la caja (RN-CLI-04).
+    const { rows: abonos } = await sql<{ medio: Medio; monto: string }>`
+      SELECT medio, sum(monto)::text AS monto FROM app.abono_cliente
+       WHERE turno_id = ${turno.id} GROUP BY medio`.execute(this.base.tx);
     const { rows: egresos } = await sql<{ monto: string }>`
       SELECT coalesce(sum(monto), 0)::text AS monto FROM app.egreso_caja WHERE turno_id = ${turno.id}
     `.execute(this.base.tx);
@@ -104,7 +108,9 @@ export class Caja {
     let total = decimal('0');
     const lineas: Cierre['lineas'] = [];
     for (const medio of MEDIOS_DE_ARQUEO) {
-      let esperado = decimal(rows.find((fila) => fila.medio === medio)?.monto ?? '0');
+      const de = (filas: typeof rows) =>
+        decimal(filas.find((fila) => fila.medio === medio)?.monto ?? '0');
+      let esperado = de(rows).plus(de(abonos));
       if (medio === 'efectivo') {
         esperado = esperado.plus(decimal(turno.inicial)).minus(decimal(egresos[0]!.monto));
       }

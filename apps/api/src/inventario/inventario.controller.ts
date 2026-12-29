@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import {
   campos,
   datosInvalidos,
@@ -9,13 +9,14 @@ import {
   limpiar,
   MAXIMO_ENTERO,
 } from '../plataforma/leer.js';
-import { Exige } from '../plataforma/permisos.js';
+import { Exige, Modulo } from '../plataforma/permisos.js';
 import { esUuid } from '../plataforma/uuid.js';
 import { Conteo, type LoteContado } from './conteo.js';
 import { Ingreso } from './ingreso.js';
 import { Kardex } from './kardex.js';
 import { Lotes } from './lotes.js';
 import { Salidas, type LoteQueSale } from './salidas.js';
+import { Traslados } from './traslados.js';
 
 @Controller()
 export class InventarioController {
@@ -25,6 +26,7 @@ export class InventarioController {
     @Inject(Conteo) private readonly conteo: Conteo,
     @Inject(Salidas) private readonly salidas: Salidas,
     @Inject(Kardex) private readonly kardex: Kardex,
+    @Inject(Traslados) private readonly traslados: Traslados,
   ) {}
 
   @Get('lotes')
@@ -112,6 +114,37 @@ export class InventarioController {
       leerSalida(cuerpo),
       leerTexto(campos(cuerpo).motivo, 'Escribe por qué se da de baja'),
     );
+  }
+
+  @Get('traslados')
+  @Exige('ver_inventario')
+  @Modulo('traslados')
+  listarTraslados() {
+    return this.traslados.listar();
+  }
+
+  @Get('traslados/:id')
+  @Exige('ver_inventario')
+  @Modulo('traslados')
+  verTraslado(@Param('id') id: string) {
+    return this.traslados.obtener(leerId(id));
+  }
+
+  @Post('traslados')
+  @Exige('editar_inventario')
+  @Modulo('traslados')
+  trasladar(@Body() cuerpo: unknown) {
+    const { destinoId, lotes } = campos(cuerpo);
+    if (!esUuid(destinoId)) throw datosInvalidos('Elige a qué otra sede va');
+    return this.traslados.enviar(destinoId, leerLotes(lotes).map(leerSalida));
+  }
+
+  @Post('traslados/:id/recibir')
+  @Exige('editar_inventario')
+  @Modulo('traslados')
+  @HttpCode(200)
+  recibirTraslado(@Param('id') id: string) {
+    return this.traslados.recibir(leerId(id));
   }
 }
 

@@ -98,6 +98,7 @@ describe('contactos del sitio (doc 11)', () => {
   it('CS-05 el registro rechaza un RUC inválido y abre la cuenta con uno válido', async () => {
     const malo = await publico('registro', { ...BOTICA, ruc: '20100070971' }, '4');
     expect(malo.status).toBe(400);
+    expect((await publico('registro', { ...BOTICA, plan: 'gratis' }, '4')).status).toBe(400);
     expect((await publico('registro', BOTICA, '4')).status).toBe(201);
     expect(
       await api.filas(`
@@ -234,6 +235,22 @@ describe('acceso de soporte (RN-PLA-03)', () => {
       INSERT INTO app.receta (tenant_id, sede_id, tipo, fecha_emision, paciente_nombre, prescriptor_nombre, prescriptor_colegiatura, registrado_por)
       SELECT '${SAN_MARTIN}', '${CENTRAL}', 'simple', app.hoy_lima(), 'Nombre Secreto', 'Dr.', '1', id FROM app.usuario LIMIT 1`);
     expect((await soporte.enviar('GET', 'lotes')).status).toBe(200);
+    // Ni el nombre ni el teléfono de un cliente, tampoco por el CRM o los encargos.
+    await api.sql(`
+      INSERT INTO app.encargo (tenant_id, sede_id, numero, cliente_id, telefono, descripcion, unidades, estado, creado_por)
+      SELECT '${SAN_MARTIN}', '${CENTRAL}', 'E-90001', c.id, '987654321', 'Metformina', 1, 'llego', u.id
+        FROM app.cliente c, app.usuario u WHERE c.tenant_id = '${SAN_MARTIN}' AND u.tenant_id = '${SAN_MARTIN}' LIMIT 1;
+      UPDATE app.cliente SET cumpleanos = to_char(app.hoy_lima(), 'MM') || '-01' WHERE tenant_id = '${SAN_MARTIN}';
+      UPDATE consola.cuenta SET plan_codigo = 'cadena' WHERE tenant_id = '${SAN_MARTIN}'`);
+    for (const ruta of ['crm', 'encargos', 'clientes']) {
+      const respuesta = await soporte.enviar('GET', ruta);
+      const texto = await respuesta.text();
+      expect(respuesta.status, ruta).toBe(200);
+      expect(texto, ruta).not.toMatch(/Quispe|Paredes|Rosa|987654321|wa\.me/);
+    }
+    await api.sql(
+      `UPDATE consola.cuenta SET plan_codigo = 'cumplimiento' WHERE tenant_id = '${SAN_MARTIN}'`,
+    );
     for (const [metodo, ruta] of [
       ['POST', 'ventas/cotizar'],
       ['POST', 'ingresos'],
@@ -293,6 +310,13 @@ describe('cuentas y cobranza', () => {
     const base = new BaseConsola(await urlConsola());
     const cobranza = new Cobranza(base, new BitacoraConsola(base), new PasarelaDePrueba());
     const correr = () => base.enTransaccion(() => cobranza.cobrarLoDeHoy());
+    const aMano = async () => {
+      const id = await api.sql(
+        `SELECT id FROM consola.cobro WHERE tenant_id = '${SAN_MARTIN}' LIMIT 1`,
+      );
+      const operador = await api.sql(`SELECT id FROM consola.operador LIMIT 1`);
+      return base.enTransaccion(() => cobranza.reintentar(id, operador));
+    };
     try {
       await api.sql(`INSERT INTO consola.medio_pago (tenant_id, token_pasarela, marca, ultimos4, vence_mes, vence_anio)
                      VALUES ('${SAN_MARTIN}', 'tok_prueba_1_rechaza', 'Visa', '0002', 12, 2099)`);
@@ -313,8 +337,11 @@ describe('cuentas y cobranza', () => {
         );
         esperas.push(fila!.dias);
         await api.sql(
-          `UPDATE consola.cobro SET proximo_intento_el = app.hoy_lima() WHERE tenant_id = '${SAN_MARTIN}'`,
+          `UPDATE consola.cobro SET proximo_intento_el = app.hoy_lima(), creado_en = creado_en - ${fila!.dias} * interval '1 day'
+            WHERE tenant_id = '${SAN_MARTIN}'`,
         );
+        // Reintentar a mano el mismo día no adelanta la suspensión.
+        if (i < 3) await aMano();
         await correr();
       }
       expect(esperas).toEqual([1, 2, 4, 3]);
@@ -334,6 +361,27 @@ describe('cuentas y cobranza', () => {
           `SELECT estado, monto::text FROM consola.cobro WHERE tenant_id = '${SAN_MARTIN}'`,
         ),
       ).toEqual([{ estado: 'pagado', monto: '129.00' }]);
+
+      // Una cuenta cancelada no se cobra, aunque debiera un mes.
+      const estadoDe = (estado: string) =>
+        api.sql(
+          `UPDATE consola.cuenta SET estado = '${estado}', prueba_hasta = app.hoy_lima() WHERE tenant_id = '${SAN_MARTIN}'`,
+        );
+      await api.sql(`UPDATE consola.cobro SET estado = 'reintento', proximo_intento_el = app.hoy_lima()
+                      WHERE tenant_id = '${SAN_MARTIN}'`);
+      await estadoDe('cancelada');
+      expect(await correr()).toEqual({ pagados: 0, fallidos: 0 });
+      await expect(aMano()).rejects.toThrow('cancelada');
+
+      // Quien dejó su tarjeta durante la prueba empieza a pagar cuando termina, no antes.
+      await api.sql(`DELETE FROM consola.cobro WHERE tenant_id = '${SAN_MARTIN}'`);
+      await estadoDe('prueba');
+      expect(await correr()).toEqual({ pagados: 0, fallidos: 0 });
+      await api.sql(
+        `UPDATE consola.cuenta SET prueba_hasta = app.hoy_lima() - 1 WHERE tenant_id = '${SAN_MARTIN}'`,
+      );
+      expect(await correr()).toEqual({ pagados: 1, fallidos: 0 });
+      expect(await estado()).toBe('activa');
     } finally {
       await base.onApplicationShutdown();
     }

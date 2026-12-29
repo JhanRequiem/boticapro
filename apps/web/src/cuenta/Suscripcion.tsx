@@ -87,6 +87,7 @@ export function Suscripcion({ alCambiar }: { alCambiar: () => Promise<void> }) {
           'costoUnitario',
           'igv',
           'total',
+          'monto',
           'temperatura',
           'humedad',
         ]),
@@ -121,7 +122,9 @@ export function Suscripcion({ alCambiar }: { alCambiar: () => Promise<void> }) {
               c.estado === 'prueba' && {
                 nombre: 'Prueba hasta',
                 valor: c.pruebaHasta && dia(c.pruebaHasta),
-                nota: 'Registra una tarjeta para seguir',
+                nota: c.tarjeta
+                  ? 'Después se cobra a tu tarjeta'
+                  : 'Registra una tarjeta para seguir',
               },
               { nombre: 'Sedes', valor: c.uso.sedes, nota: tope(c.maxSedes) },
               { nombre: 'Usuarios', valor: c.uso.usuarios, nota: tope(c.maxUsuarios) },
@@ -146,6 +149,9 @@ export function Suscripcion({ alCambiar }: { alCambiar: () => Promise<void> }) {
               )}
               <p className="tenue">
                 BoticaPro no guarda el número de tu tarjeta: solo los cuatro últimos dígitos.
+              </p>
+              <p className="tenue">
+                Se cobra por mes calendario. Para cancelar, escríbenos desde Ayuda.
               </p>
               <button className="boton principal" onClick={() => setAbierta('tarjeta')}>
                 {c.tarjeta ? 'Cambiar tarjeta' : 'Registrar tarjeta'}
@@ -217,7 +223,13 @@ export function Suscripcion({ alCambiar }: { alCambiar: () => Promise<void> }) {
           {abierta === 'tarjeta' && (
             <Tarjeta
               alCerrar={() => setAbierta(undefined)}
-              alGuardar={() => listo('Tarjeta guardada. El próximo cobro se hará con ella.')}
+              alGuardar={() =>
+                listo(
+                  c.estado === 'prueba'
+                    ? `Tarjeta guardada. El primer cobro es al terminar la prueba, después del ${dia(c.pruebaHasta!)}.`
+                    : 'Tarjeta guardada. El próximo cobro se hará con ella.',
+                )
+              }
             />
           )}
           {abierta && abierta !== 'tarjeta' && (

@@ -3,6 +3,7 @@ const TRAZOS: Record<string, string> = {
   inicio: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9.5 21v-6h5v6',
   pos: 'M6 3h12v18l-2.5-1.5L13 21l-2.5-1.5L8 21l-2-1.5V3zM9 8h6M9 12h5',
   inventario: 'M3 7l9-4 9 4v10l-9 4-9-4V7zM3 7l9 4 9-4M12 11v10',
+  traslados: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
   controlados:
     'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM8 10V7a4 4 0 0 1 8 0v3',
   comprobantes: 'M6 3h12v18l-2.5-1.5L13 21l-2.5-1.5L8 21l-2-1.5V3zM9 7h6M9 11h6M9 15h4',

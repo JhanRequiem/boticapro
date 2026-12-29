@@ -3,6 +3,7 @@ import {
   Etiqueta,
   Falla,
   Indicadores,
+  hoyEnLima,
   mensajeDe,
   pedir,
   Titulo,
@@ -10,13 +11,15 @@ import {
 } from '@boticapro/ui';
 import { useState } from 'react';
 import { descargar } from '../hoja/escribir';
-import { aFecha, aNumero, leerHoja } from '../hoja/leer';
+import { aCantidad, aFecha, aNumero, leerHoja } from '../hoja/leer';
 
 interface Opcion {
   id: string;
   nombre: string;
   laboratorio: string | null;
   prohibido: boolean;
+  /** Ya lo vende la botica: tiene su precio. */
+  enBotica: boolean;
 }
 interface Fila {
   fila: number;
@@ -81,24 +84,54 @@ export function interpretar(filas: string[][]): Omit<Fila, 'seguro' | 'opciones'
       registroSanitario: de('registroSanitario'),
       lote: de('lote'),
       vencimiento: aFecha(de('vencimiento')),
-      cantidad: aNumero(de('cantidad')),
-      costo: aNumero(de('costo')),
-      precio: aNumero(de('precio')),
+      cantidad: aCantidad(de('cantidad')),
+      costo: redondear(aNumero(de('costo')), 6),
+      precio: redondear(aNumero(de('precio')), 2),
     };
   });
 }
 
-/** Qué le falta a una fila para entrar. Un vencimiento no se inventa: se lee en el estante. */
-const faltaEn = (f: Fila) =>
-  !f.lote
-    ? 'Falta el lote'
-    : !/^\d{4}-\d{2}(-\d{2})?$/.test(f.vencimiento)
-      ? 'Falta el vencimiento'
-      : !(Number(f.cantidad) > 0)
-        ? 'Falta la cantidad'
-        : !f.costo
-          ? 'Falta el costo'
-          : null;
+/** Una caja de S/ 10 entre 30 deja más decimales de los que se guardan. */
+function redondear(numero: string, decimales: number): string {
+  const sobran = (numero.split('.')[1]?.length ?? 0) > decimales;
+  return sobran ? String(Number(Number(numero).toFixed(decimales))) : numero;
+}
+
+const unDia = (vencimiento: string) =>
+  vencimiento.length === 7 ? `${vencimiento}-31` : vencimiento;
+
+/**
+ * Por qué una fila no puede entrar, con las mismas reglas de la API: una sola frenaría su envío.
+ * Un vencimiento no se inventa: se lee en el estante.
+ */
+function faltaEn(f: Fila): string | null {
+  if (!f.lote) return 'Falta el lote';
+  if (!/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(f.vencimiento)) {
+    return 'Falta el vencimiento';
+  }
+  if (unDia(f.vencimiento) < hoyEnLima()) return 'Está vencido: sepáralo';
+  if (!Number(f.cantidad)) return 'Falta la cantidad';
+  if (Number(f.cantidad) < 0) return 'La cantidad es negativa';
+  if (!Number.isInteger(Number(f.cantidad))) return 'La cantidad va en unidades enteras';
+  if (!f.costo) return 'Falta el costo';
+  if (!/^\d{1,8}(\.\d+)?$/.test(f.costo)) return 'Revisa el costo';
+  if (f.precio && !(/^\d{1,8}(\.\d+)?$/.test(f.precio) && Number(f.precio) > 0)) {
+    return 'Revisa el precio';
+  }
+  const elegido = f.opciones.find(({ id }) => id === f.elegido);
+  return elegido && !elegido.enBotica && !f.precio ? 'Falta el precio' : null;
+}
+
+/** El mismo lote en dos filas va en el mismo envío: ahí se suma, y en otro sería una repetición. */
+function enTandas(filas: Fila[]): Fila[][] {
+  const lotes = Map.groupBy(filas, (f) => `${f.elegido}|${f.lote.toUpperCase()}`);
+  const tandas: Fila[][] = [[]];
+  for (const lote of lotes.values()) {
+    if (tandas.at(-1)!.length + lote.length > POR_ENVIO) tandas.push([]);
+    tandas.at(-1)!.push(...lote);
+  }
+  return tandas.filter(({ length }) => length > 0);
+}
 
 export function Migracion() {
   const [filas, setFilas] = useState<Fila[]>([]);
@@ -148,27 +181,39 @@ export function Migracion() {
     ejecutar(async () => {
       let quedan = filas;
       let hechas = 0;
+      let yaEstaban = 0;
       try {
-        for (let i = 0; i < listas.length; i += POR_ENVIO) {
-          const tanda = listas.slice(i, i + POR_ENVIO);
-          await pedir('POST', 'migracion/ingresar', {
-            filas: tanda.map((f) => ({
-              fila: f.fila,
-              productoMaestroId: f.elegido,
-              lote: f.lote,
-              vencimiento: f.vencimiento,
-              cantidad: Number(f.cantidad),
-              costoUnitario: f.costo,
-              precio: f.precio,
-            })),
-          });
+        for (const tanda of enTandas(listas)) {
+          const { ingresadas, repetidas } = await pedir<{ ingresadas: number; repetidas: number }>(
+            'POST',
+            'migracion/ingresar',
+            {
+              filas: tanda.map((f) => ({
+                fila: f.fila,
+                productoMaestroId: f.elegido,
+                lote: f.lote,
+                vencimiento: f.vencimiento,
+                cantidad: Number(f.cantidad),
+                costoUnitario: f.costo,
+                precio: f.precio,
+              })),
+            },
+          );
           // Lo que ya entró sale de la lista: repetirlo duplicaría el stock.
           quedan = quedan.filter((f) => !tanda.includes(f));
-          hechas += tanda.length;
+          hechas += ingresadas;
+          yaEstaban += repetidas;
         }
       } finally {
         setFilas(quedan);
-        if (hechas) setAviso(`${hechas} ${hechas === 1 ? 'lote ingresado' : 'lotes ingresados'}.`);
+        if (hechas || yaEstaban) {
+          setAviso(
+            `${hechas} ${hechas === 1 ? 'lote ingresado' : 'lotes ingresados'}.` +
+              (yaEstaban
+                ? ` ${yaEstaban} ya ${yaEstaban === 1 ? 'estaba y no se sumó' : 'estaban y no se sumaron'} otra vez.`
+                : ''),
+          );
+        }
       }
     });
 
@@ -249,6 +294,9 @@ export function Migracion() {
                       {t}
                     </th>
                   ))}
+                  <th>
+                    <span className="oculto">Acciones</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -286,6 +334,15 @@ export function Migracion() {
                     <td className="numero">{f.cantidad}</td>
                     <td className="numero">{f.costo}</td>
                     <td className="numero">{f.precio || '—'}</td>
+                    <td>
+                      <button
+                        className="boton chico"
+                        aria-label={`Quitar la fila ${f.fila}`}
+                        onClick={() => setFilas(filas.filter((otra) => otra !== f))}
+                      >
+                        Quitar
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

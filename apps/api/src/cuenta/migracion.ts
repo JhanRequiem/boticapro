@@ -4,13 +4,15 @@ import { Catalogo } from '../catalogo/catalogo.js';
 import { Ingreso, type LineaIngreso } from '../inventario/ingreso.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
-import { datosInvalidos } from '../plataforma/leer.js';
+import { datosInvalidos, limpiar } from '../plataforma/leer.js';
 
 export interface Reconocido {
   id: string;
   nombre: string;
   laboratorio: string | null;
   prohibido: boolean;
+  /** Ya está en el catálogo de la botica, con su precio. */
+  enBotica: boolean;
 }
 
 export interface FilaParaIngresar extends LineaIngreso {
@@ -52,7 +54,8 @@ export class Migracion {
           FROM candidato WHERE por_registro OR por_nombre OR palabras > 0
       )
       SELECT b.n, coalesce(bool_or((e.por_registro OR e.por_nombre) AND e.puesto = 1), false) AS seguro,
-             json_agg(json_build_object('id', e.id, 'nombre', e.nombre, 'laboratorio', e.laboratorio, 'prohibido', e.prohibido)
+             json_agg(json_build_object('id', e.id, 'nombre', e.nombre, 'laboratorio', e.laboratorio, 'prohibido', e.prohibido,
+                                      'enBotica', EXISTS (SELECT 1 FROM app.producto p WHERE p.producto_maestro_id = e.id))
                       ORDER BY e.puesto) FILTER (WHERE e.puesto <= 5) AS opciones
         FROM buscado b LEFT JOIN elegido e ON e.n = b.n GROUP BY b.n ORDER BY b.n`.execute(
       this.base.tx,
@@ -60,10 +63,19 @@ export class Migracion {
     return rows.map(({ seguro, opciones }) => ({ seguro, opciones: opciones ?? [] }));
   }
 
-  /** Todas o ninguna: si una fila falla, dice cuál y no entra nada de este envío. */
-  async ingresar(filas: FilaParaIngresar[]): Promise<{ ingresadas: number }> {
+  /**
+   * Todas o ninguna: si una fila falla, dice cuál y no entra nada de este envío. El lote que ya
+   * trajo un envío anterior se salta: volver a subir el archivo no duplica el stock.
+   */
+  async ingresar(filas: FilaParaIngresar[]): Promise<{ ingresadas: number; repetidas: number }> {
+    const yaEstaban = await this.traidosAntes(filas);
+    let repetidas = 0;
     for (const { fila, productoMaestroId, precio, ...linea } of filas) {
       try {
+        if (yaEstaban.has(clave(productoMaestroId, linea.lote))) {
+          repetidas++;
+          continue;
+        }
         const productoId = await this.producto(productoMaestroId, precio);
         await this.ingreso.registrar({ ...linea, productoId }, 'Traído del sistema anterior', {
           inicial: true,
@@ -81,7 +93,23 @@ export class Migracion {
         );
       }
     }
-    return { ingresadas: filas.length };
+    return { ingresadas: filas.length - repetidas, repetidas };
+  }
+
+  private async traidosAntes(filas: FilaParaIngresar[]): Promise<Set<string>> {
+    // Dos envíos a la vez, de dos pestañas o de un doble clic, pasan uno después del otro.
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended('migracion' || app.sede_actual(), 0))`.execute(
+      this.base.tx,
+    );
+    const { rows } = await sql<{ maestro: string; lote: string }>`
+      SELECT DISTINCT p.producto_maestro_id AS maestro, l.numero AS lote
+        FROM app.lote l JOIN app.producto p ON p.id = l.producto_id
+        JOIN app.movimiento_inventario m ON m.lote_id = l.id AND m.tipo = 'ingreso_inicial'
+       WHERE l.sede_id = app.sede_actual()
+         AND p.producto_maestro_id = ANY (${filas.map((f) => f.productoMaestroId)}::uuid[])`.execute(
+      this.base.tx,
+    );
+    return new Set(rows.map(({ maestro, lote }) => clave(maestro, lote)));
   }
 
   private async producto(maestroId: string, precio: string): Promise<string> {
@@ -95,6 +123,10 @@ export class Migracion {
     return (await this.catalogo.darDeAlta(maestroId, undefined, [presentacion])).id;
   }
 }
+
+/** El lote se compara como lo guarda el ingreso: sin espacios a los lados y en mayúsculas. */
+const clave = (maestroId: string, lote: unknown) =>
+  `${maestroId.toLowerCase()}|${typeof lote === 'string' ? limpiar(lote, 50).toUpperCase() : ''}`;
 
 /** Sin tildes, mayúsculas ni signos: «Paracetamol 500mg» y «PARACETAMOL 500 MG» son lo mismo. */
 const llano = (texto: ReturnType<typeof sql>) =>

@@ -71,6 +71,12 @@ export class BaseDatos implements OnModuleInit, OnApplicationShutdown {
     return resultado;
   }
 
+  /** La sede donde se opera: lo que se anota de una lista entera se anota en ella. */
+  async sedeActual(): Promise<string> {
+    const { rows } = await sql<{ sede: string }>`SELECT app.sede_actual() AS sede`.execute(this.tx);
+    return rows[0]!.sede;
+  }
+
   /**
    * Solo para lo que existe antes de conocer el tenant: llama a las funciones
    * `app.sesion_…` (migración 0002) y `app.envios_…` (migración 0004). Cualquier tabla con RLS falla aquí, sin contexto.

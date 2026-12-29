@@ -9,6 +9,7 @@ import { sql } from 'kysely';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { siguienteCodigo } from '../plataforma/correlativo.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
+import { type Quien } from '../plataforma/permisos.js';
 import { datosInvalidos } from '../plataforma/leer.js';
 
 export interface DatosEncargo {
@@ -61,9 +62,10 @@ export class Encargos {
 
   /**
    * Los que siguen abiertos primero. El contacto va sin máscara para todos los roles, igual
-   * que el nombre en un comprobante: el mostrador es quien llama al cliente.
+   * que el nombre en un comprobante: el mostrador es quien llama al cliente. Soporte no lo ve
+   * (RN-PLA-03).
    */
-  async listar() {
+  async listar(quien: Quien) {
     const { rows } = await sql<{
       id: string;
       numero: string;
@@ -83,8 +85,11 @@ export class Encargos {
     return {
       encargos: rows.map(({ empresa, ...encargo }) => ({
         ...encargo,
+        ...(quien.soporte && { cliente_nombre: null, telefono: null }),
         whatsapp:
-          encargo.telefono && (encargo.estado === 'llego' || encargo.estado === 'avisado')
+          !quien.soporte &&
+          encargo.telefono &&
+          (encargo.estado === 'llego' || encargo.estado === 'avisado')
             ? enlaceWhatsapp(
                 encargo.telefono,
                 // Sin el producto: el mensaje no dice qué medicamento es (RN-CLI-02).

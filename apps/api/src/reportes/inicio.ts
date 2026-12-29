@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { BaseDatos } from '../plataforma/base-datos.js';
-import { permisosDe, type Quien } from '../plataforma/permisos.js';
+import { permisosDe } from '../plataforma/permisos.js';
+import type { Sesion } from '../plataforma/sesiones.js';
 
 export interface Pendiente {
   urgencia: 'urgente' | 'esta_semana' | 'cuando_pueda';
@@ -20,20 +21,13 @@ export class Inicio {
    * No dice cuánto efectivo debería haber en la caja: quien la cierra lo vería antes de
    * contar, y el arqueo es a ciegas (RN-CAJ-02).
    */
-  async resumen(quien: Quien) {
+  async resumen(quien: Sesion) {
     const { rows: hoy } = await sql`
-      SELECT coalesce(sum(signo * total), 0)::numeric(12,2)::text AS venta,
+      SELECT coalesce(sum(venta), 0)::numeric(12,2)::text AS venta,
              (count(*) FILTER (WHERE signo = 1))::int AS comprobantes,
-             coalesce(sum(signo * total) / nullif(count(*) FILTER (WHERE signo = 1), 0), 0)
-               ::numeric(12,2)::text AS "ticketPromedio",
-             coalesce(sum(signo * (total - igv - costo)), 0)::numeric(12,2)::text AS margen
-        FROM (SELECT c.total, c.igv, CASE WHEN c.tipo = '07' THEN -1 ELSE 1 END AS signo,
-                     (SELECT coalesce(sum(il.unidades * il.costo_unitario), 0)
-                        FROM app.comprobante_item i JOIN app.comprobante_item_lote il ON il.item_id = i.id
-                       WHERE i.comprobante_id = c.id) AS costo
-                FROM app.comprobante c WHERE c.fecha_negocio = app.hoy_lima()) v`.execute(
-      this.base.tx,
-    );
+             coalesce(sum(venta) / nullif(count(*) FILTER (WHERE signo = 1), 0), 0)::numeric(12,2)::text AS "ticketPromedio",
+             coalesce(sum(venta - igv - costo), 0)::numeric(12,2)::text AS margen
+        FROM app.v_venta WHERE fecha_negocio = app.hoy_lima()`.execute(this.base.tx);
     const { rows: avisos } = await sql`
       SELECT titulo, cuerpo, publicado_en AS "publicadoEn" FROM app.mis_comunicados()`.execute(
       this.base.tx,
@@ -42,23 +36,29 @@ export class Inicio {
       hoy: hoy[0]!,
       pendientes: await this.pendientes(quien),
       avisos,
-      hitos: permisosDe(quien).has('configurar') ? await this.puestaEnMarcha() : null,
+      hitos: permisosDe(quien).has('configurar') ? await this.puestaEnMarcha(quien) : null,
     };
   }
 
   /** Lo que le falta a una botica nueva para operar: hechos de su cuenta, no casillas (doc 08). */
-  private async puestaEnMarcha() {
+  private async puestaEnMarcha({ modulos }: Sesion) {
     const { rows } = await sql<{ hitos: Record<string, string | null> }>`
       SELECT app.puesta_en_marcha() AS hitos`.execute(this.base.tx);
-    return rows[0]!.hitos;
+    const { hitos } = rows[0]!;
+    for (const modulo of ['temperatura', 'observatorio']) {
+      if (!modulos.includes(modulo)) delete hitos[modulo];
+    }
+    return hitos;
   }
 
-  private async pendientes(quien: Quien): Promise<Pendiente[]> {
+  private async pendientes(quien: Sesion): Promise<Pendiente[]> {
     const permisos = permisosDe(quien);
     const { rows } = await sql<Cuentas>`
       SELECT (SELECT count(*) FROM app.lote l WHERE l.stock > 0 AND l.vencimiento < app.hoy_lima())::int AS vencidos,
              (SELECT count(*) FROM app.lote l JOIN app.sede s ON s.id = l.sede_id WHERE l.stock > 0
                  AND l.vencimiento - app.hoy_lima() BETWEEN 0 AND s.umbral_vencimiento_dias)::int AS "porVencer",
+             (SELECT count(*) FROM app.traslado WHERE sede_destino_id = app.sede_actual()
+                 AND recibido_en IS NULL)::int AS "trasladosPorRecibir",
              (SELECT count(*) FROM app.encargo WHERE estado = 'llego')::int AS "encargosPorAvisar",
              (SELECT count(*) FROM app.comprobante WHERE estado_sunat = 'rechazado')::int AS rechazados,
              (SELECT count(DISTINCT recepcion_id) FROM app.recepcion_item i JOIN app.recepcion r ON r.id = i.recepcion_id
@@ -127,6 +127,14 @@ export class Inicio {
         vista: 'encargos',
       },
       {
+        cuantos: n.trasladosPorRecibir,
+        si: permisos.has('editar_inventario'),
+        urgencia: 'esta_semana',
+        titulo: `${plural(n.trasladosPorRecibir, 'traslado', 'traslados')} por recibir`,
+        detalle: 'Viene de otra sede y no se vende hasta que lo recibas.',
+        vista: 'traslados',
+      },
+      {
         cuantos: n.enRevision,
         si: permisos.has('costos'),
         urgencia: 'esta_semana',
@@ -151,15 +159,19 @@ export class Inicio {
         vista: 'compras',
       },
     ];
-    return lista
-      .filter(({ cuantos, si }) => si && cuantos > 0)
-      .map(({ urgencia, titulo, detalle, vista }) => ({ urgencia, titulo, detalle, vista }));
+    return (
+      lista
+        // Cada pantalla se llama como su módulo: lo que el plan no trae, no se pide.
+        .filter(({ cuantos, si, vista }) => si && cuantos > 0 && quien.modulos.includes(vista))
+        .map(({ urgencia, titulo, detalle, vista }) => ({ urgencia, titulo, detalle, vista }))
+    );
   }
 }
 
 interface Cuentas {
   vencidos: number;
   porVencer: number;
+  trasladosPorRecibir: number;
   encargosPorAvisar: number;
   rechazados: number;
   enRevision: number;

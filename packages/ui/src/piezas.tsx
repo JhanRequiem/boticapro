@@ -137,6 +137,34 @@ export function Barras({
   );
 }
 
+/** Columnas en el tiempo. El valor exacto está en `detalle`, para el lector de pantalla y al pasar encima. */
+export function Columnas({
+  nombre,
+  de,
+}: {
+  nombre: string;
+  de: { nombre: string; detalle: string; valor: number; texto?: string; destacada?: boolean }[];
+}) {
+  const mayor = Math.max(...de.map(({ valor }) => valor), 0) || 1;
+  return (
+    <ul className="columnas" aria-label={nombre}>
+      {de.map((c, i) => (
+        <li key={i} title={c.detalle}>
+          <span className="oculto">{c.detalle}</span>
+          <span aria-hidden="true">
+            {c.texto && <b>{c.texto}</b>}
+            <i
+              className={c.destacada ? 'destacada' : undefined}
+              style={{ height: `${Math.max((c.valor / mayor) * 130, 2)}px` }}
+            />
+            {c.nombre}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface PropsElegir extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   etiqueta: string;
   opciones: { valor: string; nombre: string }[];

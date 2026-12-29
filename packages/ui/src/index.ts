@@ -10,6 +10,7 @@ export {
   Area,
   Aviso,
   Barras,
+  Columnas,
   Elegir,
   Etiqueta,
   Indicadores,

@@ -1,6 +1,8 @@
 import { Marco, useVista } from '@boticapro/ui';
 import { useEffect, type ReactNode } from 'react';
 import { Caja } from './caja/Caja';
+import { Clientes } from './clientes/Clientes';
+import { Crm } from './clientes/Crm';
 import { Compras } from './compras/Compras';
 import { CuentasPorPagar } from './compras/CuentasPorPagar';
 import { Encargos } from './compras/Encargos';
@@ -17,10 +19,13 @@ import { Franja } from './cuenta/Franja';
 import { Migracion } from './cuenta/Migracion';
 import { Suscripcion } from './cuenta/Suscripcion';
 import { Usuarios } from './cuenta/Usuarios';
+import { Panel } from './gestion/Panel';
+import { Reportes } from './gestion/Reportes';
 import { Hoy } from './Hoy';
 import logo from './img/logo-blanco.png';
 import { Inventario } from './inventario/Inventario';
 import { Productos } from './inventario/Productos';
+import { Traslados } from './inventario/Traslados';
 import { puedeAdministrar, puedeVerInventario, ROLES } from './permisos';
 import type { Sesion } from './sesion';
 import { useAccion } from './useAccion';
@@ -67,7 +72,12 @@ export function Inicio({ sesion, alElegirSede, alSalir, alRecargar }: Props) {
     caja: () => <Caja rol={rol} ventaEnCurso={ventaEnCurso} />,
     inventario: () => <Inventario rol={rol} />,
     productos: () => <Productos />,
+    traslados: () => <Traslados rol={rol} />,
     encargos: () => <Encargos />,
+    clientes: () => <Clientes rol={rol} />,
+    crm: () => <Crm />,
+    panel: () => <Panel rol={rol} variasSedes={sedes.length > 1} />,
+    reportes: () => <Reportes rol={rol} variasSedes={sedes.length > 1} />,
     compras: () => <Compras />,
     proveedores: () => <Proveedores />,
     cuentaspagar: () => <CuentasPorPagar />,

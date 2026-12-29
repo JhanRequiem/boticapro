@@ -6,6 +6,7 @@ import {
   puedeVerCostos,
   puedeVerExpediente,
   puedeVerInventario,
+  puedeVerPanel,
   puedeVerTemperatura,
 } from './permisos';
 import type { Sesion } from './sesion';
@@ -39,8 +40,16 @@ const GRUPOS: { nombre: string; vistas: Vista[] }[] = [
         modulo: 'inventario',
         si: puedeEditarInventario,
       },
+      { id: 'traslados', nombre: 'Traslados', si: puedeVerInventario },
       { id: 'controlados', nombre: 'Controlados', si: puedeVerControlados },
       { id: 'encargos', nombre: 'Encargos' },
+    ],
+  },
+  {
+    nombre: 'Clientes',
+    vistas: [
+      { id: 'clientes', nombre: 'Clientes' },
+      { id: 'crm', nombre: 'CRM y mensajes', si: puedeVerCostos },
     ],
   },
   {
@@ -58,6 +67,13 @@ const GRUPOS: { nombre: string; vistas: Vista[] }[] = [
       { id: 'genericos', nombre: 'Genéricos', si: puedeVerCostos },
       { id: 'temperatura', nombre: 'Temperatura', si: puedeVerTemperatura },
       { id: 'expediente', nombre: 'Expediente', si: puedeVerExpediente },
+    ],
+  },
+  {
+    nombre: 'Gestión',
+    vistas: [
+      { id: 'panel', nombre: 'Panel del dueño', si: puedeVerPanel },
+      { id: 'reportes', nombre: 'Reportes', si: puedeVerPanel },
     ],
   },
   {

@@ -325,6 +325,30 @@ describe('RN-INV-07 · factura XML (F2-03)', () => {
     );
   });
 
+  it('el costo es lo que se paga, con el descuento de la línea; en dólares no entra', async () => {
+    const conDescuento = LINEAS.replace(
+      '</cbc:InvoicedQuantity>',
+      '</cbc:InvoicedQuantity><cbc:LineExtensionAmount currencyID="PEN">50.40</cbc:LineExtensionAmount>',
+    );
+    const { items } = await importar(xml({ numero: 'F001-0009050', lineas: conDescuento }));
+    // 3 cajas a S/ 21.00 con 20 % de descuento: S/ 16.80 cada una, S/ 0.168 la tableta.
+    expect(items.find((i) => i.descripcion.startsWith('PANADOL'))).toMatchObject({
+      costoUnitario: '0.168000',
+    });
+    const enDolares = xml({ numero: 'F001-0009051' }).replace(
+      '<cac:AccountingSupplierParty>',
+      '<cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode><cac:AccountingSupplierParty>',
+    );
+    await api.rechazo(
+      400,
+      { message: expect.stringContaining('soles') as string },
+      'DT',
+      'POST',
+      'recepciones/xml',
+      { xml: enDolares },
+    );
+  });
+
   it('la siguiente factura ya reconoce lo que se vinculó, con sus unidades por caja', async () => {
     const { items } = await importar(xml({ numero: 'F001-0009002' }));
     expect(items.find((i) => i.descripcion.startsWith('PANADOL'))).toMatchObject({

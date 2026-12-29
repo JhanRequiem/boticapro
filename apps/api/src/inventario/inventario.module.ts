@@ -5,10 +5,11 @@ import { InventarioController } from './inventario.controller.js';
 import { Kardex } from './kardex.js';
 import { Lotes } from './lotes.js';
 import { Salidas } from './salidas.js';
+import { Traslados } from './traslados.js';
 
 @Module({
   controllers: [InventarioController],
-  providers: [Ingreso, Lotes, Conteo, Salidas, Kardex],
+  providers: [Ingreso, Lotes, Conteo, Salidas, Kardex, Traslados],
   exports: [Ingreso],
 })
 export class InventarioModule {}

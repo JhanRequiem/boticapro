@@ -487,6 +487,55 @@ select {
 .barras i.aviso {
   background: var(--warn);
 }
+.columnas {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(3px, 1.5%, 14px);
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.columnas li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.columnas li > span:not(.oculto) {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.columnas b {
+  color: var(--ink);
+}
+.columnas i {
+  display: block;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--navy);
+}
+.columnas i.destacada {
+  background: var(--teal);
+}
+.pestanas.sin-margen {
+  margin-bottom: 0;
+}
+p.tenue + .indicadores {
+  margin-top: 14px;
+}
+.parte {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.globo {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 4px 14px 14px;
+  background: var(--teal-50);
+}
 .pestanas {
   display: flex;
   flex-wrap: wrap;

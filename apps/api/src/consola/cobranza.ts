@@ -5,8 +5,11 @@ import { BaseConsola } from './base-consola.js';
 import { BitacoraConsola } from './bitacora-consola.js';
 import { PASARELA, type Pasarela } from './pasarela.js';
 
-/** Días de espera tras cada intento fallido: se reintenta al día 1, al 3 y al 7; al 10 se suspende. */
-const ESPERA = [1, 2, 4, 3];
+/**
+ * Contados desde que se creó el cobro: se reintenta al día 1, al 3 y al 7; al 10 se suspende.
+ * Van por días y no por intentos: reintentar a mano no adelanta la suspensión.
+ */
+const REINTENTOS = [1, 3, 7, 10];
 const HOY = sql`(now() AT TIME ZONE 'America/Lima')::date`;
 const PERIODO = sql`to_char(${HOY}, 'YYYYMM')`;
 
@@ -19,6 +22,8 @@ interface Pendiente {
   tenantId: string;
   monto: string;
   intentos: number;
+  /** Desde que se creó el cobro. */
+  dias: number;
   token: string | null;
 }
 
@@ -51,6 +56,12 @@ export class Cobranza {
    * tocan hoy. Correrlo dos veces no cobra dos veces: hay un cobro por cuenta y periodo.
    */
   async cobrarLoDeHoy(): Promise<{ pagados: number; fallidos: number }> {
+    // Quien dejó su tarjeta durante la prueba empieza a pagar cuando termina.
+    await sql`
+      UPDATE consola.cuenta c SET estado = 'activa' WHERE estado = 'prueba' AND prueba_hasta < ${HOY}
+         AND EXISTS (SELECT 1 FROM consola.medio_pago m WHERE m.tenant_id = c.tenant_id)`.execute(
+      this.base.tx,
+    );
     await sql`
       INSERT INTO consola.cobro (tenant_id, periodo, monto, estado, proximo_intento_el)
       SELECT c.tenant_id, ${PERIODO}, ${MONTO}, 'pendiente', ${HOY}
@@ -65,7 +76,8 @@ export class Cobranza {
 
   async reintentar(id: string, operadorId: string): Promise<{ pagado: boolean }> {
     const { rows } = await this.pendientes(sql`k.id = ${id}`);
-    if (!rows[0]) throw new NotFoundException('Ese cobro no existe o ya está pagado');
+    if (!rows[0])
+      throw new NotFoundException('Ese cobro ya está pagado, o la cuenta está cancelada');
     if (!rows[0].token) throw datosInvalidos('La botica todavía no registró una tarjeta');
     const pagado = await this.intentar(rows[0]);
     await this.bitacora.anotar(
@@ -80,13 +92,22 @@ export class Cobranza {
   private pendientes(filtro: ReturnType<typeof sql>) {
     return sql<Pendiente>`
       SELECT k.id, k.tenant_id AS "tenantId", k.monto::text, k.intentos,
+             ${HOY} - (k.creado_en AT TIME ZONE 'America/Lima')::date AS dias,
              (SELECT m.token_pasarela FROM consola.medio_pago m WHERE m.tenant_id = k.tenant_id
                ORDER BY m.creado_en DESC LIMIT 1) AS token
-        FROM consola.cobro k WHERE k.estado <> 'pagado' AND ${filtro}
+        FROM consola.cobro k JOIN consola.cuenta c ON c.tenant_id = k.tenant_id
+       WHERE k.estado <> 'pagado' AND c.estado NOT IN ('cancelada', 'prueba') AND ${filtro}
          FOR UPDATE OF k SKIP LOCKED`.execute(this.base.tx);
   }
 
-  private async intentar({ id, tenantId, monto, intentos, token }: Pendiente): Promise<boolean> {
+  private async intentar({
+    id,
+    tenantId,
+    monto,
+    intentos,
+    dias,
+    token,
+  }: Pendiente): Promise<boolean> {
     if (!this.pasarela) return false; // sin pasarela contratada, los cobros esperan
     const resultado = token
       ? await this.pasarela.cobrar(token, monto, `${id}-${intentos}`)
@@ -104,12 +125,12 @@ export class Cobranza {
       `.execute(this.base.tx);
       return true;
     }
-    const espera = ESPERA[intentos];
-    const suspender = intentos >= ESPERA.length;
+    const proximo = REINTENTOS.find((dia) => dia > dias);
+    const suspender = proximo === undefined;
     await sql`
       UPDATE consola.cobro SET estado = ${suspender ? 'fallido' : 'reintento'}, intentos = intentos + 1,
              razon = ${resultado.razon}, ultimo_intento_en = now(),
-             proximo_intento_el = ${suspender ? null : sql`${HOY} + ${espera}::integer`}
+             proximo_intento_el = ${suspender ? null : sql`${HOY} + ${proximo - dias}::integer`}
        WHERE id = ${id}`.execute(this.base.tx);
     await sql`
       UPDATE consola.cuenta SET estado = ${suspender ? 'suspendida' : 'morosa'}

@@ -129,3 +129,42 @@ it('trae el inventario: lo seguro entra solo, lo dudoso espera a que lo elijan',
     ],
   });
 });
+
+it('lo que no puede entrar se dice por fila y no frena al resto', async () => {
+  const opciones = (enBotica: boolean) => [
+    { id: 'm1', nombre: 'Paracetamol 500 mg', laboratorio: null, prohibido: false, enBotica },
+  ];
+  const filas = [
+    'Paracetamol;BIEN;31/12/2099;1,000;0.0512345678;0.206',
+    'Paracetamol;VIEJO;31/12/2020;10;0.05;0.20',
+    'Paracetamol;NEGATIVO;31/12/2099;-5;0.05;0.20',
+    'Paracetamol;MEDIA;31/12/2099;2.5;0.05;0.20',
+    'Paracetamol;SINPRECIO;31/12/2099;10;0.05;',
+    'Paracetamol;YAESTABA;31/12/2099;10;0.05;',
+  ];
+  const pedidos = conApi({
+    'GET /api/sesion': [sesion()],
+    'POST /api/migracion/reconocer': [
+      [200, { filas: filas.map((_, i) => ({ seguro: true, opciones: opciones(i === 5) })) }],
+    ],
+    'POST /api/migracion/ingresar': [[201, { ingresadas: 1, repetidas: 1 }]],
+  });
+  await pulsar('Traer inventario');
+  const csv = ['Producto;Lote;Vence;Stock;Costo;Precio', ...filas].join('\n');
+  fireEvent.change(await screen.findByLabelText('Archivo Excel (.xlsx) o CSV'), {
+    target: { files: [new File([csv], 'inventario.csv')] },
+  });
+  await screen.findByText('Está vencido: sepáralo');
+  screen.getByText('La cantidad va en unidades enteras');
+  screen.getByText('Falta el precio');
+  await pulsar('Quitar la fila 4');
+  expect(screen.queryByText('NEGATIVO')).toBeNull();
+  await pulsar('Ingresar 2 lotes');
+  expect((await screen.findByRole('status')).textContent).toContain('1 ya estaba');
+  expect(pedidos.find(({ ruta }) => ruta.endsWith('ingresar'))!.cuerpo).toMatchObject({
+    filas: [
+      { lote: 'BIEN', cantidad: 1000, costoUnitario: '0.051235', precio: '0.21' },
+      { lote: 'YAESTABA', precio: '' },
+    ],
+  });
+});

@@ -14,7 +14,8 @@ Cada módulo corresponde a una vista del prototipo (`prototipo/index.html`, sele
 | Controlados | `controlados` | Libro de control por sede, dispensaciones, balance trimestral. Datos enmascarados sin permiso. | RN-DIS-02/03 | Cumplimiento, Cadena |
 | Productos | (sin vista) | Alta desde el catálogo maestro, presentaciones, precios y punto de reposición por sede. | RN-CUM-01 | todos |
 | Encargos | `encargos` | Pendiente → llegó → avisar → entregado. | RN-COM-01 | todos |
-| Clientes | `clientes` | Ficha, crédito, tratamiento continuo (enmascarado), consentimiento. | RN-CLI-* | todos |
+| Traslados | `traslados` | Envío de lotes a otra sede con su guía interna, y recepción en el destino. | RN-INV-10 | Cadena |
+| Clientes | `clientes` | Ficha, crédito, tratamiento continuo (enmascarado), consentimiento, línea y abonos. | RN-CLI-* | todos |
 | CRM y campañas | `crm` | Segmentos (recompra, dormidos, cumpleaños, crédito) solo con consentimiento; mensaje por WhatsApp sin medicamento. | RN-CLI-02 | Cadena |
 | Proveedores | `proveedores` | Droguerías, deuda, comparador de precios de compra. | RN-COM-02 | todos |
 | Cuentas por pagar | `cuentaspagar` | Facturas y letras por vencer, pagos contra documento. | RN-COM-03 | Cumplimiento, Cadena |

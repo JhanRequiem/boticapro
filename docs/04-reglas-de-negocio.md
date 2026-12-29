@@ -69,7 +69,7 @@ Cada movimiento guarda sede, usuario, documento de origen y costo unitario. El k
 - **Criterios:** CA-23.
 
 ### RN-INV-10 · Traslado entre sedes conserva lote, vencimiento y costo
-Un traslado genera salida en origen y entrada en destino, con el mismo número de lote, vencimiento y costo unitario. El destino crea su lote si no existe.
+Un traslado genera salida en origen y entrada en destino, con el mismo número de lote, vencimiento y costo unitario. El destino crea su lote si no existe. La salida ocurre al enviar y la entrada al recibir: mientras viaja no se vende en ninguna sede. Se recibe una sola vez y solo en el destino. Lo vencido no se traslada.
 
 ---
 
@@ -205,6 +205,10 @@ Tratamientos, recetas y dispensaciones solo los ven QF y DT. Los demás roles re
 ### RN-CLI-02 · Consentimiento para mensajes promocionales
 Los segmentos de campañas promocionales (recompra, dormidos, cumpleaños) solo incluyen clientes con consentimiento vigente, registrado con fecha y usuario (Ley 29733). El recordatorio de deuda no es publicidad. Los mensajes **no nombran el medicamento** ni la condición del paciente.
 - **Criterios:** CA-38.
+
+### RN-CLI-04 · Crédito de clientes
+Cada cliente tiene una línea de crédito, que empieza en 0. Una venta a crédito cabe en la línea menos lo que ya debe en **todas** las sedes; si no cabe, no se cobra a crédito. Lo que debe se deriva: ventas a crédito, menos notas de crédito, menos abonos. Un abono no pasa de la deuda, exige turno abierto y se cuenta en el arqueo de esa caja.
+- **Garantía:** BD (`app.v_saldo_cliente`), API (con el cliente bloqueado durante el cobro).
 
 ### RN-CLI-03 · Consulta de DNI o RUC
 Valida longitud (8 u 11 dígitos), consulta el servicio y crea el cliente si no existe (sin consentimiento por defecto).

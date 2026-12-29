@@ -35,7 +35,8 @@ Además, el **plan** de la cuenta cierra módulos (ver `consola.plan.modulos`). 
 | `configurar` (ambientes y ajustes de la sede) | | | ✓ | ✓ | ✓ | **nunca** |
 | `anular` (nota de crédito) | ✓ con detalle | ✓ | ✓ | ✓ | ✓ | |
 | `lectura_consolidada` (varias sedes) | | | | | ✓ | |
-| `panel` (diferencias de caja por persona) | | | | ✓ | ✓ | |
+| `crm` (a quién escribirle; quién sigue un tratamiento, solo con `paciente`) | | | ✓ | ✓ | ✓ | |
+| `panel` (panel del dueño, reportes y diferencias de caja por persona) | | | | ✓ | ✓ | |
 
 **Cómo se aplica:**
 - Un guard por endpoint exige el permiso (`@Exige('costos')`); sin él, 403 con el código del permiso (`PERMISO_COSTOS`). La tabla de arriba vive en `apps/api/src/plataforma/permisos.ts`.
