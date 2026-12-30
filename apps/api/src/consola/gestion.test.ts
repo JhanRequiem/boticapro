@@ -432,8 +432,8 @@ describe('ayuda, comunicados y operadores', () => {
     expect(await api.exito('cajero', 'GET', 'inicio')).toMatchObject({ avisos: [], hitos: null });
   });
 
-  it('un operador nuevo recibe su secreto una vez, y desactivarlo le cierra la puerta', async () => {
-    const { secreto } = await consola.exito<{ secreto: string }>(
+  it('un operador nuevo entra con su clave, y desactivarlo le cierra la puerta', async () => {
+    const { secreto } = await consola.exito<{ secreto: string | null }>(
       'administrador',
       'POST',
       'operadores',
@@ -444,13 +444,17 @@ describe('ayuda, comunicados y operadores', () => {
         clave: 'Clave-larga-1',
       },
     );
-    expect(secreto).toMatch(/^[A-Z2-7]{32}$/);
+    expect(secreto).toBeNull();
+    const ingreso = await consola.enviar(null, 'POST', 'sesion', {
+      email: 'nuevo@consola.test',
+      clave: 'Clave-larga-1',
+    });
+    expect(ingreso.status).toBe(200);
     const lista = await consola.exito<{ operadores: { id: string; correo: string }[] }>(
       'administrador',
       'GET',
       'operadores',
     );
-    expect(JSON.stringify(lista)).not.toContain(secreto);
     const soporte = lista.operadores.find(({ correo }) => correo === 'soporte@consola.test')!;
     await consola.exito('administrador', 'PUT', `operadores/${soporte.id}`, {
       rol: 'soporte',

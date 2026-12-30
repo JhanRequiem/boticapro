@@ -1,6 +1,6 @@
 # 08 · Consola del proveedor
 
-La otra mitad del producto: lo que usa el equipo de BoticaPro (Grupo de Soluciones Creativas), no la botica. Aplicación aparte, otro dominio, sus propios operadores con MFA y su propio rol de base de datos (`boticapro_consola`), **sin permisos sobre el esquema `app`**.
+La otra mitad del producto: lo que usa el equipo de BoticaPro (Grupo de Soluciones Creativas), no la botica. Aplicación aparte, otro dominio, sus propios operadores (correo y clave; código del celular opcional, doc 12) y su propio rol de base de datos (`boticapro_consola`), **sin permisos sobre el esquema `app`**.
 
 En el prototipo: rol «Proveedor · BoticaPro».
 

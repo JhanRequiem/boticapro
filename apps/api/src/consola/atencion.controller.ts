@@ -28,7 +28,7 @@ import {
 import { BaseConsola } from './base-consola.js';
 import { BitacoraConsola } from './bitacora-consola.js';
 import { Para, type PeticionDeOperador } from './operador.guard.js';
-import type { RolOperador } from './operadores.js';
+import { SEGUNDO_FACTOR, type RolOperador } from './operadores.js';
 import { nuevoSecreto } from './totp.js';
 
 const PRIORIDADES = ['alta', 'media', 'baja'];
@@ -40,6 +40,7 @@ export class AtencionController {
   constructor(
     @Inject(BaseConsola) private readonly base: BaseConsola,
     @Inject(BitacoraConsola) private readonly bitacora: BitacoraConsola,
+    @Inject(SEGUNDO_FACTOR) private readonly segundoFactor: boolean,
   ) {}
 
   @Get('tickets')
@@ -159,12 +160,12 @@ export class AtencionController {
     return { operadores: rows };
   }
 
-  /** El secreto del segundo factor se muestra una sola vez, para cargarlo en el celular. */
+  /** Con el segundo factor activo, su secreto se muestra una sola vez, para cargarlo en el celular. */
   @Post('operadores')
   @Para()
   async crearOperador(@Body() cuerpo: unknown, @Req() { operador }: PeticionDeOperador) {
     const { nombre, correo, rol, clave } = campos(cuerpo);
-    const secreto = nuevoSecreto();
+    const secreto = this.segundoFactor ? nuevoSecreto() : null;
     const d = {
       nombre: leerTexto(nombre, 'Escribe el nombre', 120),
       correo: leerCorreo(correo),

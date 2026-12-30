@@ -9,7 +9,7 @@ Qué está construido, qué funciona con piezas de prueba y qué se decidió cua
 | Envío a SUNAT | Adaptador falso (`INTEGRACIONES=prueba`): acepta, y rechaza el RUC 20000000001. | Contratar PSE u OSE (D-05) y escribir su adaptador. |
 | Consulta de DNI y RUC | Respuestas fijas. | Contratar el padrón (D-05). |
 | Archivo del Observatorio | CSV provisional, con aviso en la pantalla. **No lo subas todavía.** | Conseguir el formato oficial de DIGEMID (D-02). |
-| Código del celular en la consola | En `pnpm demo` vale siempre `000000`. En producción esa puerta no arranca. | Una aplicación de códigos (TOTP) por operador. |
+| Código del celular en la consola | Apagado: se entra con correo y clave. Con `SEGUNDO_FACTOR=si`, en `pnpm demo` vale siempre `000000`; en producción esa puerta no arranca. | Volver a activarlo (ver «Ingreso a la consola»). |
 | Catálogo nacional | Productos y listas de demostración, con registros sanitarios inventados. | Cargar el catálogo oficial y sus listas. |
 | Lector de facturas XML | Escrito contra el estándar UBL 2.1, con facturas inventadas. | Probarlo con facturas reales de cada droguería (D-04). |
 | Cobro de la suscripción | Pasarela falsa: no mueve dinero. Rechaza la tarjeta 4000 0000 0000 0002. | Contratar la pasarela (D-06) y escribir su adaptador y su formulario de tarjeta. |
@@ -28,7 +28,7 @@ Qué está construido, qué funciona con piezas de prueba y qué se decidió cua
 
 ## Fase 3 · Cumplimiento
 
-- **La consola del proveedor empezó aquí.** Las listas del catálogo maestro (prohibidos, genéricos, controlados) se publican desde ella, así que su ingreso con segundo factor y su API aparte se adelantaron de la fase 4.
+- **La consola del proveedor empezó aquí.** Las listas del catálogo maestro (prohibidos, genéricos, controlados) se publican desde ella, así que su ingreso y su API aparte se adelantaron de la fase 4.
 - **Un cambio del catálogo maestro rige recién al publicarse**, con su versión y la norma que lo motiva. Hasta entonces ninguna botica lo ve.
 - **Libro de controlados:** cada dispensación recibe su correlativo al cobrar. Los ingresos y las demás salidas se leen del kardex, así el saldo del libro siempre es el del estante.
 - **Receta especial:** vale tres días desde su emisión. La de hace cuatro se rechaza.
@@ -51,6 +51,12 @@ Qué está construido, qué funciona con piezas de prueba y qué se decidió cua
 - **Contactos:** cada uno le toca al comercial con menos pendientes. La prospección y los gremios se registran a mano con su origen. Las comisiones de socios no están construidas.
 - **Blog en Markdown** (D-10), con diez artículos. Las normas que citan se revisaron en diciembre de 2026.
 - **30 % de genéricos:** al revisar la norma salió que exceptúa a las microempresas. La pantalla lo dice; falta decidir si se apaga el aviso para ellas.
+
+## Ingreso a la consola
+
+- **Sin código del celular desde el 29 de diciembre de 2026.** Lo pidió el equipo: escribir seis cifras en cada ingreso era incómodo para los administradores. Se entra con correo y clave, y las cuentas que ya existían conservan la suya.
+- **Qué se pierde:** quien consiga la clave de un operador entra a la consola, que es pública en internet. Por eso cada persona usa la suya, larga y distinta de las demás. Sigue el bloqueo por intentos fallidos: desde el quinto, espera de 1 minuto que se duplica hasta 60.
+- **Para volver a activarlo:** primero, el secreto de cada operador, que se carga en Google Authenticator u otra aplicación: `DATABASE_URL_CONSOLA=… node apps/api/dist/crear-operador.js correo@empresa.pe --secreto`. Después, arrancar la API de la consola con `SEGUNDO_FACTOR=si`. La pantalla de ingreso muestra el campo sola; no hay que volver a compilar.
 
 ## Fase 5 · Varias sedes, clientes y reportes
 

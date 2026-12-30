@@ -61,7 +61,7 @@ Además, el **plan** de la cuenta cierra módulos (ver `consola.plan.modulos`). 
 - Se entra con correo y clave. Si la misma persona trabaja en dos empresas con el mismo correo y clave, elige con cuál entrar (RUC).
 - La sesión dura 12 horas y se comprueba en cada petición: desactivar a alguien o quitarle una sede tiene efecto inmediato.
 - La app y la API se sirven desde el mismo origen: la API rechaza cambios que lleguen desde otro (CSRF).
-- La consola del proveedor vive en otro dominio, con sus propios operadores, MFA obligatorio y su propio rol de base de datos. Ningún token cruza.
+- La consola del proveedor vive en otro dominio, con sus propios operadores, segundo factor opcional (`SEGUNDO_FACTOR=si`, doc 12) y su propio rol de base de datos. Ningún token cruza.
 
 ## 5. Acceso de soporte
 

@@ -41,7 +41,7 @@ export function Operadores({ yo }: { yo: string }) {
   return (
     <>
       <Titulo
-        detalle="Quién trabaja en la consola. Todos entran con clave y código del celular."
+        detalle="Quién trabaja en la consola. Cada persona entra con su correo y su clave."
         acciones={
           <button className="boton principal" onClick={() => setCreando(true)}>
             Nuevo operador
@@ -124,23 +124,28 @@ export function Operadores({ yo }: { yo: string }) {
 
 function Nuevo({ alCerrar }: { alCerrar: () => void }) {
   const [d, setD] = useState({ nombre: '', correo: '', rol: 'soporte', clave: '' });
-  const [secreto, setSecreto] = useState<string>();
+  const [creado, setCreado] = useState<{ secreto: string | null }>();
   const { ocupado, mensaje, ejecutar } = useAccion();
   const cambiar = (campo: keyof typeof d) => (valor: string) => setD({ ...d, [campo]: valor });
   function enviar(evento: FormEvent) {
     evento.preventDefault();
     void ejecutar(async () => {
-      setSecreto((await pedir<{ secreto: string }>('POST', 'operadores', d)).secreto);
+      setCreado(await pedir<{ secreto: string | null }>('POST', 'operadores', d));
     });
   }
-  if (secreto) {
+  if (creado) {
     return (
       <Dialogo titulo={`${d.nombre} ya tiene acceso`} alCerrar={alCerrar}>
-        <p>
-          Entrégale este secreto para que lo cargue en su aplicación de códigos (Google
-          Authenticator u otra). <b>No se vuelve a mostrar.</b>
-        </p>
-        <p className="secreto">{secreto.match(/.{4}/g)!.join(' ')}</p>
+        <p>Entra con su correo y la clave que acabas de poner.</p>
+        {creado.secreto && (
+          <>
+            <p>
+              Entrégale este secreto para que lo cargue en su aplicación de códigos (Google
+              Authenticator u otra). <b>No se vuelve a mostrar.</b>
+            </p>
+            <p className="secreto">{creado.secreto.match(/.{4}/g)!.join(' ')}</p>
+          </>
+        )}
       </Dialogo>
     );
   }

@@ -34,17 +34,39 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('pide correo, clave y código, y borra el código si no entró', async () => {
+it('pide solo correo y clave', async () => {
   const pedidos = conApi({
     'GET /api/sesion': [401, { codigo: 'SESION_REQUERIDA', message: 'Inicia sesión' }],
     'POST /api/sesion': [401, { codigo: 'CREDENCIALES_INVALIDAS', message: 'No son correctos' }],
   });
   await screen.findByRole('heading', { name: 'Ingresa a la consola' });
+  expect(screen.queryByLabelText('Código de tu celular')).toBeNull();
+  escribir('Correo', 'catalogo@consola.test');
+  fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Escribe tu correo y tu clave');
+
+  escribir('Clave', 'x');
+  fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+  expect(await screen.findByText('No son correctos')).toBeDefined();
+  expect(pedidos.at(-1)!.cuerpo).toMatchObject({ email: 'catalogo@consola.test', clave: 'x' });
+});
+
+it('si el servidor pide el código, aparece el campo, y se borra si no entró', async () => {
+  const rutas: Parameters<typeof conApi>[0] = {
+    'GET /api/sesion': [401, { codigo: 'SESION_REQUERIDA', message: 'Inicia sesión' }],
+    'POST /api/sesion': [401, { codigo: 'CODIGO_REQUERIDO', message: 'Escribe el código' }],
+  };
+  const pedidos = conApi(rutas);
+  await screen.findByRole('heading', { name: 'Ingresa a la consola' });
   escribir('Correo', 'catalogo@consola.test');
   escribir('Clave', 'x');
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-  expect((await screen.findByRole('alert')).textContent).toContain('código de tu celular');
+  await screen.findByLabelText('Código de tu celular');
 
+  rutas['POST /api/sesion'] = [
+    401,
+    { codigo: 'CREDENCIALES_INVALIDAS', message: 'No son correctos' },
+  ];
   escribir('Código de tu celular', '123456');
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
   expect(await screen.findByText('No son correctos')).toBeDefined();
@@ -140,4 +162,19 @@ it('muestra el secreto de un operador nuevo una sola vez', async () => {
   expect(pedidos.at(-2)!.cuerpo ?? pedidos.at(-1)!.cuerpo).toMatchObject({ rol: 'soporte' });
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
   expect(screen.queryByText('ABCD EFGH')).toBeNull();
+});
+
+it('sin segundo factor, un operador nuevo ya puede entrar con su clave', async () => {
+  conApi({
+    'GET /api/sesion': [200, { operador: { ...OPERADOR, rol: 'administrador' } }],
+    'GET /api/panel': [200, { cuentas: [CUENTA], historia: [], embudo: {} }],
+    'GET /api/operadores': [200, { operadores: [] }],
+    'POST /api/operadores': [201, { secreto: null }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Operadores' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Nuevo operador' }));
+  escribir('Nombre', 'Ana');
+  escribir('Correo', 'ana@consola.test');
+  fireEvent.click(screen.getByRole('button', { name: 'Crear operador' }));
+  expect(await screen.findByText(/con su correo y la clave/)).toBeDefined();
 });
