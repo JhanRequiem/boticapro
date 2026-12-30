@@ -1,4 +1,4 @@
-import { Campo, Falla, pedir, useAccion } from '@boticapro/ui';
+import { Campo, esCodigo, Falla, pedir, useAccion } from '@boticapro/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Operador } from './App';
 import logoBlanco from './img/logo-blanco.png';
@@ -32,12 +32,12 @@ export function Ingreso({
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [codigo, setCodigo] = useState('');
+  // Lo decide el servidor: solo lo pide con el segundo factor activo.
+  const [pideCodigo, setPideCodigo] = useState(false);
   const { ocupado, mensaje, setMensaje, ejecutar } = useAccion(aviso);
   function enviar(evento: FormEvent) {
     evento.preventDefault();
-    if (!email.trim() || !clave || !codigo.trim()) {
-      return setMensaje('Escribe tu correo, tu clave y el código de tu celular');
-    }
+    if (!email.trim() || !clave) return setMensaje('Escribe tu correo y tu clave');
     void ejecutar(async () => {
       try {
         const { operador } = await pedir<{ operador: Operador }>('POST', 'sesion', {
@@ -47,6 +47,7 @@ export function Ingreso({
         });
         alEntrar(operador);
       } catch (error) {
+        if (esCodigo(error, 'CODIGO_REQUERIDO')) setPideCodigo(true);
         setCodigo(''); // cada código sirve una vez
         throw error;
       }
@@ -70,14 +71,16 @@ export function Ingreso({
           value={clave}
           alCambiar={setClave}
         />
-        <Campo
-          etiqueta="Código de tu celular"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          nota="Las 6 cifras de tu aplicación de códigos."
-          value={codigo}
-          alCambiar={setCodigo}
-        />
+        {pideCodigo && (
+          <Campo
+            etiqueta="Código de tu celular"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            nota="Las 6 cifras de tu aplicación de códigos."
+            value={codigo}
+            alCambiar={setCodigo}
+          />
+        )}
         <Falla mensaje={mensaje} />
         <button className="boton principal ancho" disabled={ocupado}>
           {ocupado ? 'Ingresando…' : 'Ingresar'}

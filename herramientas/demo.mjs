@@ -212,7 +212,7 @@ async function abrirApp() {
   Sitio público: http://localhost:4321
 
   Consola del proveedor: http://localhost:5174
-  admin@consola.test, con la misma clave y el código 000000
+  admin@consola.test, con la misma clave
 
   SUNAT, la consulta de DNI y RUC y el cobro de la suscripción son de prueba: nada sale de esta computadora.
   Clientes para probar: DNI 40404041, RUC 20100070970 y RUC 20000000001 (SUNAT lo rechaza).

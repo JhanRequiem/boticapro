@@ -2,15 +2,21 @@ import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { iniciarApi, producto, type ApiDePrueba } from '../pruebas/api-de-prueba.js';
 import { iniciarConsola, SECRETO, type ConsolaDePrueba } from '../pruebas/consola-de-prueba.js';
+import { urlConRol } from '../pruebas/base-efimera.js';
+import { BaseConsola } from './base-consola.js';
+import { Operadores } from './operadores.js';
 import { codigoDe, pasoDe, pasoValido } from './totp.js';
 
 let api: ApiDePrueba;
 let consola: ConsolaDePrueba;
+let conCodigo: ConsolaDePrueba;
 beforeAll(async () => {
   api = await iniciarApi();
   consola = await iniciarConsola(api);
+  conCodigo = await iniciarConsola(api, { segundoFactor: true });
 }, 180_000);
 afterAll(async () => {
+  await conCodigo?.cerrar();
   await consola?.cerrar();
   await api?.cerrar();
 });
@@ -38,18 +44,23 @@ describe('ingreso a la consola', () => {
     consola.enviar(null, 'POST', 'sesion', {
       email: 'soporte@consola.test',
       clave: 'Clave-de-prueba-1',
-      codigo: codigoDe(SECRETO, pasoDe(new Date()) + 1),
       ...cambios,
     });
 
-  it('sin clave, sin código o con un código ya usado no entra, y no dice qué falló', async () => {
-    const usado = codigoDe(SECRETO, pasoDe(new Date()));
-    for (const mal of [{ clave: 'otra' }, { codigo: '' }, { codigo: usado }, { email: 'x@x.pe' }]) {
+  it('entra con correo y clave, tenga o no un secreto guardado de antes', async () => {
+    expect((await ingresar({})).status).toBe(200);
+    await api.sql(
+      `UPDATE consola.operador SET mfa_secreto = NULL WHERE email = 'catalogo@consola.test'`,
+    );
+    expect((await ingresar({ email: 'catalogo@consola.test' })).status).toBe(200);
+  });
+
+  it('con la clave o el correo mal no entra, y no dice qué falló', async () => {
+    for (const mal of [{ clave: 'otra' }, { clave: '' }, { email: 'x@x.pe' }]) {
       const respuesta = await ingresar(mal);
       expect(respuesta.status).toBe(401);
       expect(await respuesta.json()).toMatchObject({ codigo: 'CREDENCIALES_INVALIDAS' });
     }
-    expect((await ingresar({})).status).toBe(200);
   });
 
   it('al quinto intento fallido se bloquea aunque después acierte', async () => {
@@ -72,6 +83,59 @@ describe('ingreso a la consola', () => {
          AND has_table_privilege('boticapro_consola', oid, 'SELECT, INSERT, UPDATE, DELETE')`,
     );
     expect(ve).toBe('0');
+  });
+});
+
+describe('ingreso con SEGUNDO_FACTOR=si', () => {
+  const ingresar = (cambios: object) =>
+    conCodigo.enviar(null, 'POST', 'sesion', {
+      email: 'soporte@consola.test',
+      clave: 'Clave-de-prueba-1',
+      codigo: codigoDe(SECRETO, pasoDe(new Date()) + 1),
+      ...cambios,
+    });
+
+  it('sin código lo pide, sin decir si la clave era buena', async () => {
+    for (const clave of ['Clave-de-prueba-1', 'otra']) {
+      const respuesta = await ingresar({ clave, codigo: '' });
+      expect(respuesta.status).toBe(401);
+      expect(await respuesta.json()).toMatchObject({ codigo: 'CODIGO_REQUERIDO' });
+    }
+  });
+
+  it('sin clave o con un código ya usado no entra, y no dice qué falló', async () => {
+    const usado = codigoDe(SECRETO, pasoDe(new Date()));
+    for (const mal of [{ clave: 'otra' }, { codigo: usado }, { email: 'x@x.pe' }]) {
+      const respuesta = await ingresar(mal);
+      expect(respuesta.status).toBe(401);
+      expect(await respuesta.json()).toMatchObject({ codigo: 'CREDENCIALES_INVALIDAS' });
+    }
+    expect((await ingresar({})).status).toBe(200);
+  });
+
+  it('un operador nuevo recibe su secreto una sola vez', async () => {
+    const { secreto } = await conCodigo.exito<{ secreto: string }>(
+      'administrador',
+      'POST',
+      'operadores',
+      { nombre: 'Ana', correo: 'ana@consola.test', rol: 'soporte', clave: 'Clave-larga-1' },
+    );
+    expect(secreto).toMatch(/^[A-Z2-7]{32}$/);
+    const lista = await conCodigo.exito<object>('administrador', 'GET', 'operadores');
+    expect(JSON.stringify(lista)).not.toContain(secreto);
+  });
+
+  it('quien no tiene secreto no entra hasta que se le da uno', async () => {
+    const email = 'catalogo@consola.test';
+    await api.sql(`UPDATE consola.operador SET mfa_secreto = NULL WHERE email = '${email}'`);
+    expect((await ingresar({ email })).status).toBe(401);
+    const base = new BaseConsola(urlConRol(api.base, 'boticapro_consola'));
+    const operadores = new Operadores(base, undefined, true);
+    const secreto = await operadores.renovarSecreto(email);
+    expect(await operadores.renovarSecreto('x@x.pe')).toBeUndefined();
+    await base.onApplicationShutdown();
+    const codigo = codigoDe(secreto!, pasoDe(new Date()) + 1);
+    expect((await ingresar({ email, codigo })).status).toBe(200);
   });
 });
 

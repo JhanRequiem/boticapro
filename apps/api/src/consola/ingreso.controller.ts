@@ -33,16 +33,19 @@ export class IngresoController {
   async ingresar(@Body() cuerpo: unknown, @Res({ passthrough: true }) respuesta: Respuesta) {
     const { email, clave, codigo } = campos(cuerpo);
     const texto = (valor: unknown) => (typeof valor === 'string' ? valor : '').slice(0, 200);
-    const token = await this.operadores.ingresar(
-      texto(email).trim(),
-      texto(clave),
-      texto(codigo).replace(/\s/g, ''),
-    );
+    const cifras = texto(codigo).replace(/\s/g, '');
+    // Antes de mirar la clave: así no revela si era buena.
+    if (this.operadores.segundoFactor && !cifras) {
+      throw new UnauthorizedException(
+        cuerpoDeError('CODIGO_REQUERIDO', 'Escribe el código de tu celular'),
+      );
+    }
+    const token = await this.operadores.ingresar(texto(email).trim(), texto(clave), cifras);
     if (!token) {
       throw new UnauthorizedException(
         cuerpoDeError(
           'CREDENCIALES_INVALIDAS',
-          'El correo, la clave o el código no son correctos. Si fallaste varias veces, espera unos minutos',
+          `${this.operadores.segundoFactor ? 'El correo, la clave o el código' : 'El correo o la clave'} no son correctos. Si fallaste varias veces, espera unos minutos`,
         ),
       );
     }

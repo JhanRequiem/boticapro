@@ -13,7 +13,7 @@ import { GestionController, LeadsController } from './gestion.controller.js';
 import { IngresoController } from './ingreso.controller.js';
 import { Leads } from './leads.js';
 import { OperadorGuard, Publica, TransaccionInterceptor } from './operador.guard.js';
-import { CODIGO_DE_PRUEBA, Operadores } from './operadores.js';
+import { CODIGO_DE_PRUEBA, Operadores, SEGUNDO_FACTOR } from './operadores.js';
 import { PASARELA, PasarelaDePrueba } from './pasarela.js';
 import { PublicoController } from './publico.controller.js';
 import { Tareas } from './tareas.js';
@@ -58,6 +58,7 @@ class SaludController {
         return codigo || undefined;
       },
     },
+    { provide: SEGUNDO_FACTOR, useFactory: () => process.env.SEGUNDO_FACTOR === 'si' },
     BaseConsola,
     Operadores,
     CatalogoMaestro,

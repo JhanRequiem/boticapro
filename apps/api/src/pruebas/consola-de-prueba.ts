@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { expect } from 'vitest';
 import { URL_BASE_CONSOLA } from '../consola/base-consola.js';
 import { ConsolaModule } from '../consola/consola.module.js';
+import { SEGUNDO_FACTOR } from '../consola/operadores.js';
 import { codigoDe, pasoDe } from '../consola/totp.js';
 import type { ApiDePrueba } from './api-de-prueba.js';
 import { ejecutarOrden, urlConRol } from './base-efimera.js';
@@ -37,11 +38,16 @@ export interface ConsolaDePrueba {
 }
 
 /** La consola, como otro proceso sobre la misma base que la API, con su propio rol. */
-export async function iniciarConsola({ base }: ApiDePrueba): Promise<ConsolaDePrueba> {
+export async function iniciarConsola(
+  { base }: ApiDePrueba,
+  { segundoFactor = false } = {},
+): Promise<ConsolaDePrueba> {
   await ejecutarOrden(base, "ALTER ROLE boticapro_consola LOGIN PASSWORD 'prueba'");
   const modulo = await Test.createTestingModule({ imports: [ConsolaModule] })
     .overrideProvider(URL_BASE_CONSOLA)
     .useValue(urlConRol(base, 'boticapro_consola'))
+    .overrideProvider(SEGUNDO_FACTOR)
+    .useValue(segundoFactor)
     .compile();
   const app = modulo.createNestApplication({ logger: false });
   await app.listen(0, '127.0.0.1');
@@ -77,7 +83,7 @@ export async function iniciarConsola({ base }: ApiDePrueba): Promise<ConsolaDePr
     const ingreso = await consola.enviar(null, 'POST', 'sesion', {
       email: OPERADORES[quien],
       clave: 'Clave-de-prueba-1',
-      codigo: codigoDe(SECRETO, pasoDe(new Date())),
+      ...(segundoFactor && { codigo: codigoDe(SECRETO, pasoDe(new Date())) }),
     });
     expect(ingreso.status, await ingreso.text()).toBe(200);
     cookies[quien] = ingreso.headers.get('set-cookie')!.split(';')[0]!;

@@ -70,7 +70,7 @@ Las tareas de una fase dependen de la anterior salvo que se indique. Las marcada
 
 | ID | Qué se construye | Reglas | Criterio | Datos |
 |---|---|---|---|---|
-| F4-01 [D-09] | Consola: operadores con MFA, cuentas, detalle, estados. | doc 08 | — | — |
+| F4-01 [D-09] | Consola: operadores (MFA opcional, doc 12), cuentas, detalle, estados. | doc 08 | — | — |
 | F4-02 | Límites de plan en cada operación; módulos por plan. | RN-PLA-02 | CA-16, CA-17. | plan Botica |
 | F4-03 | Acceso de soporte con permisos reducidos y bitácora. | RN-PLA-03 | CA-14. | — |
 | F4-04 [D-06] | Suscripción: tokenización, cobro recurrente, reintentos, «Mi suscripción». | RN-PLA-04 | Ninguna tabla guarda PAN. | — |
