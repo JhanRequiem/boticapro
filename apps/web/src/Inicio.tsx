@@ -1,4 +1,4 @@
-import { Marco, useVista } from '@boticapro/ui';
+import { Marco, useDatos, useVista } from '@boticapro/ui';
 import { useEffect, type ReactNode } from 'react';
 import { Caja } from './caja/Caja';
 import { Clientes } from './clientes/Clientes';
@@ -62,6 +62,10 @@ export function Inicio({ sesion, alElegirSede, alSalir, alRecargar }: Props) {
     return () => window.removeEventListener('keydown', alPulsar);
   });
 
+  // Los avisos del menú: se vuelven a contar al cambiar de pantalla o de sede.
+  const { datos: porResolver, recargar } = useDatos<Record<string, number>>('inicio/pendientes');
+  useEffect(recargar, [recargar, vista, sedeId]);
+
   // «QF. Rosa Mendoza» → Rosa, Mendoza
   const nombres = usuario.nombre.replace(/^QF\.\s*/, '').split(/\s+/);
 
@@ -102,9 +106,16 @@ export function Inicio({ sesion, alElegirSede, alSalir, alRecargar }: Props) {
           id,
           nombre: cual,
           icono,
-          senal: id === 'venta' && ventaEnCurso && vista !== 'venta' && (
-            <span className="etiqueta aviso">En curso</span>
-          ),
+          senal:
+            id === 'venta' && ventaEnCurso && vista !== 'venta' ? (
+              <span className="etiqueta aviso">En curso</span>
+            ) : (
+              !!porResolver?.[id] && (
+                <span className="cuantos">
+                  {porResolver[id]} <span className="oculto">por resolver</span>
+                </span>
+              )
+            ),
         })),
       }))}
       vista={vista}

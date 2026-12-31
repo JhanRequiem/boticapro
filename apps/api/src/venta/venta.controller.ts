@@ -30,6 +30,11 @@ export class VentaController {
     return this.mostrador.buscar(limpiar(texto, 100));
   }
 
+  @Get('ventas/mostrador')
+  alEmpezar() {
+    return this.mostrador.mostrador();
+  }
+
   @Get('ventas/productos/:id/alternativas')
   alternativas(@Param('id') id: string) {
     return this.mostrador.alternativas(leerId(id));

@@ -6,6 +6,7 @@ import {
   Filtros,
   Indicadores,
   Seccion,
+  Sello,
   Tabla,
   Titulo,
   useDatos,
@@ -155,7 +156,7 @@ export function Encargos() {
             celda: (e) => (
               <>
                 <b>{e.numero}</b>
-                <small className="tenue">{fechaYHora(e.creadoEn)}</small>
+                <small className="tenue junto">{fechaYHora(e.creadoEn)}</small>
               </>
             ),
           },
@@ -168,7 +169,15 @@ export function Encargos() {
               </>
             ),
           },
-          { titulo: 'Producto', celda: (e) => e.producto },
+          {
+            titulo: 'Producto',
+            celda: (e) => (
+              <div className="con-sello">
+                <Sello nombre={e.producto} />
+                <b>{e.producto}</b>
+              </div>
+            ),
+          },
           { titulo: 'Unidades', numero: true, celda: (e) => e.unidades },
           {
             titulo: 'Estado',

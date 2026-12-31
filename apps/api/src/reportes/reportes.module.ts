@@ -22,6 +22,11 @@ class ReportesController {
     return this.inicio.resumen(peticion.sesion!);
   }
 
+  @Get('inicio/pendientes')
+  porPantalla(@Req() peticion: PeticionConSesion) {
+    return this.inicio.porPantalla(peticion.sesion!);
+  }
+
   @Get('panel')
   @Exige('panel')
   @Modulo('panel')

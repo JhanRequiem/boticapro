@@ -27,6 +27,8 @@ export interface Resumen {
   anuladoPor: string | null;
   /** En una nota de crédito, el comprobante que anula. */
   afecta: string | null;
+  /** Cuántos productos lleva. */
+  lineas: number;
 }
 
 /** Todo lo que lleva el ticket. `costo` y `margen` solo llegan a quien puede ver costos. */
@@ -65,7 +67,8 @@ const RESUMEN = sql`
             'medio', p.medio, 'monto', p.monto::text, 'referencia', p.referencia) ORDER BY p.medio), '[]')
      FROM app.pago p WHERE p.comprobante_id = c.id) AS pagos,
   c.estado_sunat AS "estadoSunat", c.sunat_respuesta AS "respuestaSunat",
-  ${numero('n')} AS "anuladoPor", ${numero('r')} AS afecta`;
+  ${numero('n')} AS "anuladoPor", ${numero('r')} AS afecta,
+  (SELECT count(*) FROM app.comprobante_item i WHERE i.comprobante_id = c.id)::int AS lineas`;
 
 const ENLACES = sql`
   LEFT JOIN app.comprobante n ON n.referencia_id = c.id AND n.tipo = '07'
@@ -79,6 +82,11 @@ export interface FiltroComprobantes {
   desde?: string | null;
   hasta?: string | null;
 }
+export interface Cifras {
+  ventas: number;
+  anuladas: number;
+  neto: string;
+}
 const MAXIMO = 100;
 
 @Injectable()
@@ -89,7 +97,7 @@ export class Comprobantes {
     @Inject(Bitacora) private readonly bitacora: Bitacora,
   ) {}
 
-  /** Los 100 más recientes de la sede que coinciden con lo buscado, y el resumen de hoy. */
+  /** Los 100 más recientes de la sede que coinciden con lo buscado, y el resumen de hoy y del mes. */
   async listar(
     texto: string,
     {
@@ -113,15 +121,22 @@ export class Comprobantes {
          AND (${estado}::text IS NULL OR c.estado_sunat::text = ${estado}
               OR (${estado} = 'anulado' AND n.id IS NOT NULL))
        ORDER BY c.emitido_en DESC, c.numero DESC LIMIT ${MAXIMO + 1}`.execute(this.base.tx);
-    const { rows: hoy } = await sql<{ ventas: number; anuladas: number; neto: string }>`
+    const { rows: hoy } = await sql<Cifras>`
       SELECT (count(*) FILTER (WHERE tipo <> '07'))::int AS ventas,
              (count(*) FILTER (WHERE tipo = '07'))::int AS anuladas,
              coalesce(sum(CASE WHEN tipo = '07' THEN -total ELSE total END), 0)::numeric(12,2)::text AS neto
         FROM app.comprobante WHERE fecha_negocio = app.hoy_lima()`.execute(this.base.tx);
+    const { rows: mes } = await sql<Cifras>`
+      SELECT (count(*) FILTER (WHERE tipo <> '07'))::int AS ventas,
+             (count(*) FILTER (WHERE tipo = '07'))::int AS anuladas,
+             coalesce(sum(CASE WHEN tipo = '07' THEN -total ELSE total END), 0)::numeric(12,2)::text AS neto
+        FROM app.comprobante
+       WHERE fecha_negocio >= date_trunc('month', app.hoy_lima())::date`.execute(this.base.tx);
     return {
       comprobantes: rows.slice(0, MAXIMO),
       hayMas: rows.length > MAXIMO,
       hoy: hoy[0]!,
+      mes: mes[0]!,
     };
   }
 

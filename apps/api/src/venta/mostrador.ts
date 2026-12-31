@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { aMonto, decimal } from '@boticapro/dominio';
 import { sql } from 'kysely';
-import { Catalogo, type Producto } from '../catalogo/catalogo.js';
+import { Catalogo, PROHIBIDO, type Producto } from '../catalogo/catalogo.js';
 import type { Quien } from '../plataforma/permisos.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { prepararLineas, totalDe, totalizar, type LineaPedida } from './lineas.js';
@@ -55,6 +55,34 @@ export class Mostrador {
        WHERE p.id = ANY(${productos.map(({ id }) => id)}::uuid[])`.execute(this.base.tx);
     const porId = new Map(rows.map(({ id, ...datos }) => [id, datos]));
     return { productos: productos.map((p) => ({ ...p, ...porId.get(p.id)! })), hayMas };
+  }
+
+  /**
+   * Con qué arranca la pantalla: lo que más sale en 30 días, cada producto en su presentación
+   * más pedida, y los últimos comprobantes de la sede.
+   */
+  async mostrador() {
+    const { rows: frecuentes } = await sql`
+      SELECT * FROM (
+        SELECT DISTINCT ON (p.id) pr.id AS "presentacionId", p.nombre AS producto,
+               pr.nombre AS presentacion, pr.precio::text, v.veces
+          FROM (SELECT i.presentacion_id, count(*)::int AS veces
+                  FROM app.comprobante_item i JOIN app.comprobante c ON c.id = i.comprobante_id
+                 WHERE c.tipo <> '07' AND c.sede_id = app.sede_actual()
+                   AND c.fecha_negocio >= app.hoy_lima() - 30
+                 GROUP BY 1) v
+          JOIN app.presentacion pr ON pr.id = v.presentacion_id AND pr.activa
+          JOIN app.producto p ON p.id = pr.producto_id AND p.activo
+          LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
+         WHERE NOT ${PROHIBIDO} AND ${vigente} >= pr.factor
+         ORDER BY p.id, v.veces DESC, pr.id) x
+       ORDER BY veces DESC, producto LIMIT 8`.execute(this.base.tx);
+    const { rows: ultimos } = await sql`
+      SELECT c.id, c.serie || '-' || lpad(c.numero::text, 8, '0') AS numero, c.total::text,
+             ARRAY(SELECT p.medio::text FROM app.pago p WHERE p.comprobante_id = c.id ORDER BY 1) AS medios
+        FROM app.comprobante c WHERE c.tipo <> '07'
+       ORDER BY c.emitido_en DESC, c.numero DESC LIMIT 4`.execute(this.base.tx);
+    return { frecuentes, ultimos };
   }
 
   /**

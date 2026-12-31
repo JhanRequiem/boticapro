@@ -42,15 +42,19 @@ export function Comprobantes() {
     falla: noCargo,
     recargar,
   } = useDatos<Lista>(conFiltros('comprobantes', filtros), filtros.buscar ? 200 : 0);
-  const [abierto, setAbierto] = useState<{ comprobante: Comprobante; titulo: string }>();
+  const [abierto, setAbierto] = useState<{
+    comprobante: Comprobante;
+    titulo: string;
+    anularYa?: boolean;
+  }>();
   const [falla, setFalla] = useState<string>();
   const hoy = lista?.hoy;
 
-  const abrir = ({ id, tipo, numero }: Resumen) =>
+  const abrir = ({ id, tipo, numero }: Resumen, anularYa?: boolean) =>
     obtener(id).then(
       (comprobante) => {
         setFalla(undefined);
-        setAbierto({ comprobante, titulo: `${TIPOS[tipo]} ${numero}` });
+        setAbierto({ comprobante, titulo: `${TIPOS[tipo]} ${numero}`, anularYa });
       },
       (error: unknown) => setFalla(mensajeDe(error)),
     );
@@ -60,7 +64,7 @@ export function Comprobantes() {
       <Titulo detalle="Boletas, facturas y notas de crédito de esta sede. Ábrelas para reimprimir el ticket o anular la venta.">
         Comprobantes
       </Titulo>
-      {hoy && (
+      {lista && hoy && (
         <Indicadores
           de={[
             {
@@ -76,13 +80,26 @@ export function Comprobantes() {
               icono: 'dinero',
               tono: 'bien',
             },
+            lista.mes && {
+              nombre: 'Emitidos este mes',
+              valor: lista.mes.ventas,
+              nota: 'Desde el día 1',
+              icono: 'reportes',
+            },
+            lista.mes && {
+              nombre: 'Venta neta del mes',
+              valor: soles(lista.mes.neto),
+              nota: 'Ya sin lo anulado',
+              icono: 'dinero',
+              tono: 'bien',
+            },
             {
-              nombre: 'Anulados hoy',
-              valor: hoy.anuladas,
-              nota: 'Con nota de crédito',
+              nombre: 'Anulados',
+              valor: lista.mes?.anuladas ?? hoy.anuladas,
+              nota: `${lista.mes ? 'Este mes' : 'Hoy'}, con nota de crédito`,
               icono: 'alerta',
-              tono: hoy.anuladas ? 'aviso' : undefined,
-              ver: hoy.anuladas
+              tono: (lista.mes ?? hoy).anuladas ? 'aviso' : undefined,
+              ver: (lista.mes ?? hoy).anuladas
                 ? {
                     texto: 'Ver las notas de crédito',
                     activo: filtros.tipo === '07',
@@ -164,13 +181,14 @@ export function Comprobantes() {
             celda: (c) => (
               <>
                 <b>{c.numero}</b>
-                <small className="tenue">
+                <small className="tenue junto">
                   {TIPOS[c.tipo]} · {fechaYHora(c.emitidoEn)}
                 </small>
               </>
             ),
           },
-          { titulo: 'Cliente', celda: (c) => c.clienteNombre ?? 'Varios' },
+          { titulo: 'Cliente', celda: (c) => c.clienteNombre ?? 'Venta al público' },
+          { titulo: 'Productos', numero: true, celda: (c) => c.lineas },
           {
             titulo: 'Pago',
             celda: (c) => c.pagos.map(({ medio }) => nombreDeMedio(medio)).join(' + '),
@@ -196,13 +214,24 @@ export function Comprobantes() {
             titulo: <span className="oculto">Acciones</span>,
             numero: true,
             celda: (c) => (
-              <button
-                className="boton chico"
-                aria-label={`Ver ${c.numero}`}
-                onClick={() => void abrir(c)}
-              >
-                Ver ticket
-              </button>
+              <div className="fila-acciones">
+                <button
+                  className="boton chico"
+                  aria-label={`Ver ${c.numero}`}
+                  onClick={() => void abrir(c)}
+                >
+                  Ver ticket
+                </button>
+                {c.tipo !== '07' && !c.anuladoPor && (
+                  <button
+                    className="boton chico"
+                    aria-label={`Nota de crédito de ${c.numero}`}
+                    onClick={() => void abrir(c, true)}
+                  >
+                    Nota de crédito
+                  </button>
+                )}
+              </div>
             ),
           },
         ]}

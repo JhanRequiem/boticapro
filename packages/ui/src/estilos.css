@@ -379,7 +379,8 @@ select {
   color: #fff;
 }
 .lado button[aria-current] {
-  background: #0a7878;
+  background: linear-gradient(100deg, #0b8585, #0a7070);
+  box-shadow: 0 6px 16px rgba(10, 120, 120, 0.4);
   color: #fff;
 }
 .lado button svg {
@@ -394,6 +395,21 @@ select {
 }
 .lado button .etiqueta {
   margin-left: auto;
+}
+.lado button:has(.cuantos) {
+  gap: 9px;
+  padding-right: 8px;
+}
+.lado .cuantos {
+  min-width: 21px;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #c63a2b;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
 }
 .contenido {
   min-width: 0;
@@ -653,7 +669,7 @@ select {
 }
 .buscador-campos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr));
   align-items: end;
   gap: 12px 14px;
   padding: 14px 16px 16px;
@@ -661,12 +677,20 @@ select {
 .buscador-campos > .campo {
   margin: 0;
 }
+/* La fecha y su calendario caben en la columna angosta. */
+.buscador-campos input[type='date'] {
+  padding-inline: 8px 6px;
+  font-size: 0.86rem;
+}
+.junto {
+  white-space: nowrap;
+}
 .buscador-campos > .campo:first-child {
   grid-column: span 2;
 }
 @media (max-width: 560px) {
   .buscador-campos > .campo:first-child {
-    grid-column: auto;
+    grid-column: 1 / -1;
   }
 }
 
@@ -808,6 +832,28 @@ p.tenue + .indicadores {
 }
 .dos-tarjetas > .tarjeta {
   max-width: none;
+}
+.inicio-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 18px;
+}
+@media (max-width: 1100px) {
+  .inicio-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.inicio-columnas .tarjeta {
+  max-width: none;
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+.inicio-columnas .lista {
+  margin-bottom: 0;
+}
+.inicio-columnas .lista li:last-child {
+  border-bottom: 0;
 }
 .pendientes li {
   display: grid;
@@ -1091,7 +1137,89 @@ tbody tr:last-child td {
   white-space: nowrap;
 }
 
+/* ---- distintivo de color ---- */
+.sello {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.sello.redondo {
+  border-radius: 50%;
+}
+.con-sello {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.con-sello > :last-child {
+  min-width: 0;
+}
+
 /* ---- punto de venta ---- */
+.frecuentes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.frecuentes > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.frecuentes button {
+  overflow: hidden;
+  padding: 8px 11px;
+  border: 1.5px solid #cfe3ea;
+  border-radius: 10px;
+  background: #f6fbfc;
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.frecuentes button:hover {
+  border-color: var(--teal);
+  background: var(--teal-50);
+}
+.frecuentes small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+}
+.agregar {
+  padding: 7px 13px;
+  border-radius: 9px;
+  background: #0a7878;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.resultados li:hover .agregar {
+  background: #075f5f;
+}
+.ultimos {
+  margin: 0 0 14px;
+  padding: 12px 0 4px;
+  border-block: 1px solid var(--line);
+  list-style: none;
+  font-size: 0.86rem;
+}
+.ultimos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
 .mostrador {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
@@ -1117,7 +1245,7 @@ kbd {
 }
 .resultados li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 90px;
+  grid-template-columns: minmax(0, 1fr) auto 84px auto;
   align-items: center;
   gap: 14px;
   padding: 9px 12px;
@@ -1304,7 +1432,7 @@ kbd {
   background: #f0f5fa;
 }
 /* Lo que se trae a la vista no queda detrás de la barra de botones. */
-.dialogo .nota.error {
+.dialogo :is(.nota.error, input, select, textarea) {
   scroll-margin-block: 90px;
 }
 .seccion {
@@ -1564,6 +1692,11 @@ kbd {
   }
   .resultados li {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .resultados .agregar {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
   }
   .resultados li > .senales {
     grid-row: 2;

@@ -118,6 +118,11 @@ export const buscar = async (texto: string): Promise<Opcion[]> => {
   const leida = opciones.findIndex(({ presentacion }) => presentacion.codigoBarras === texto);
   return leida > 0 ? [opciones[leida]!, ...opciones.filter((_, i) => i !== leida)] : opciones;
 };
+/** Lo que más sale y lo último cobrado, para arrancar. */
+export interface AlEmpezar {
+  frecuentes: { presentacionId: string; producto: string; presentacion: string; precio: string }[];
+  ultimos: { id: string; numero: string; total: string; medios: string[] }[];
+}
 export const cotizar = (lineas: LineaPedida[]) =>
   pedir<Cotizacion>('POST', 'ventas/cotizar', { lineas });
 export const cobrar = (cobro: Cobro) => pedir<Comprobante>('POST', 'ventas/cobrar', cobro);

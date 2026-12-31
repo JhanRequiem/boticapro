@@ -18,6 +18,7 @@ export interface Resumen {
   respuestaSunat: string | null;
   anuladoPor: string | null;
   afecta: string | null;
+  lineas?: number;
 }
 
 export interface Comprobante extends Resumen {
@@ -49,6 +50,7 @@ export interface Lista {
   comprobantes: Resumen[];
   hayMas: boolean;
   hoy: { ventas: number; anuladas: number; neto: string };
+  mes?: { ventas: number; anuladas: number; neto: string };
 }
 
 export const MOTIVOS = {
