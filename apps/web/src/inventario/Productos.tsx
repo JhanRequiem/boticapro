@@ -1,6 +1,18 @@
-import { Aviso, Etiqueta, Tabla, Titulo, useDatos } from '@boticapro/ui';
+import {
+  Aviso,
+  conFiltros,
+  Elegir,
+  Etiqueta,
+  Filtros,
+  Seccion,
+  Tabla,
+  Titulo,
+  useDatos,
+  useFiltros,
+  type Tono,
+} from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
-import { pedir } from '../api';
+import { mensajeDe, pedir } from '../api';
 import type { Producto as Basico } from '../BuscarProducto';
 import { Campo, Falla } from '../Campo';
 import { Dialogo } from '../Dialogo';
@@ -16,6 +28,8 @@ interface Presentacion {
   activa: boolean;
 }
 interface Producto extends Omit<Basico, 'presentaciones'> {
+  /** `null` en los que registró la botica a mano. */
+  productoMaestroId: string | null;
   principioActivo: string | null;
   concentracion: string | null;
   registroSanitario: string | null;
@@ -43,13 +57,23 @@ const CONDICION: Record<string, string> = {
   receta: 'Con receta',
   receta_especial: 'Controlado',
 };
+const TONO: Record<string, Tono> = {
+  sin_receta: 'bien',
+  receta: 'aviso',
+  receta_especial: 'mal',
+};
 
 /** El catálogo de la botica: lo que vende, en qué presentaciones y a qué precio. */
 export function Productos() {
-  const [texto, setTexto] = useState('');
+  const { filtros, poner, limpiar, hay } = useFiltros({
+    buscar: '',
+    condicion: '',
+    tipo: '',
+    estado: '',
+  });
   const { datos, falla, recargar } = useDatos<{ productos: Producto[]; hayMas: boolean }>(
-    `productos?buscar=${encodeURIComponent(texto)}`,
-    texto ? 200 : 0,
+    conFiltros('productos', filtros),
+    filtros.buscar ? 200 : 0,
   );
   const [creando, setCreando] = useState(false);
   const [viendo, setViendo] = useState<string>();
@@ -58,7 +82,7 @@ export function Productos() {
   return (
     <>
       <Titulo
-        detalle="Lo que vendes, en qué presentaciones y a qué precio. El stock se carga aparte, por lote."
+        detalle="Lo que vende tu botica, en qué presentaciones y a qué precio. Las unidades que hay de cada uno se ven en «Inventario»."
         acciones={
           <button className="boton principal" onClick={() => setCreando(true)}>
             Nuevo producto
@@ -68,17 +92,53 @@ export function Productos() {
         Productos
       </Titulo>
       <Aviso>{aviso}</Aviso>
-      <Campo
-        etiqueta="Buscar por nombre, principio activo, laboratorio o código de barras"
-        type="search"
-        value={texto}
-        alCambiar={setTexto}
-      />
+      <Filtros
+        etiqueta="Nombre, principio activo, laboratorio o código de barras"
+        ejemplo="Ej. paracetamol"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[datos?.productos.length, 'producto', 'productos']}
+        hayMas={datos?.hayMas}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Receta"
+          vacia="Todas"
+          value={filtros.condicion}
+          alCambiar={(condicion) => poner({ condicion })}
+          opciones={Object.entries(CONDICION).map(([valor, nombre]) => ({ valor, nombre }))}
+        />
+        <Elegir
+          etiqueta="Tipo"
+          vacia="Todos"
+          value={filtros.tipo}
+          alCambiar={(tipo) => poner({ tipo })}
+          opciones={[
+            { valor: 'generico', nombre: 'Genéricos' },
+            { valor: 'marca', nombre: 'De marca' },
+            { valor: 'propio', nombre: 'Registrados a mano' },
+          ]}
+        />
+        <Elegir
+          etiqueta="Estado"
+          vacia="En venta"
+          value={filtros.estado}
+          alCambiar={(estado) => poner({ estado })}
+          opciones={[{ valor: 'inactivos', nombre: 'Dejaron de venderse' }]}
+        />
+      </Filtros>
       <Falla mensaje={falla} />
       <Tabla
         filas={datos?.productos}
         clave={(p) => p.id}
-        vacio="Ningún producto coincide."
+        titulo="Catálogo de tu botica"
+        tono={(p) => (p.prohibido ? 'mal' : undefined)}
+        vacio={
+          hay
+            ? 'Ningún producto coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay productos. Pulsa «Nuevo producto» para registrar el primero.'
+        }
         columnas={[
           {
             titulo: 'Producto',
@@ -96,19 +156,23 @@ export function Productos() {
           {
             titulo: 'Venta',
             celda: (p) => (
-              <>
-                {CONDICION[p.condicionVenta ?? 'sin_receta']}
-                {p.esGenerico && <small className="tenue">Genérico</small>}
-              </>
+              <div className="etiquetas">
+                <Etiqueta tono={TONO[p.condicionVenta ?? 'sin_receta']}>
+                  {CONDICION[p.condicionVenta ?? 'sin_receta']}
+                </Etiqueta>
+                {p.esGenerico && <Etiqueta>Genérico</Etiqueta>}
+                {!p.productoMaestroId && <Etiqueta>Registrado a mano</Etiqueta>}
+                {p.prohibido && <Etiqueta tono="mal">Prohibido</Etiqueta>}
+              </div>
             ),
           },
           {
             titulo: 'Presentaciones',
             celda: (p) =>
               p.presentaciones.map((e) => (
-                <small key={e.id}>
-                  {e.nombre} · {soles(e.precio)}
-                </small>
+                <span className="bloque" key={e.id}>
+                  {e.nombre}: <b>{soles(e.precio)}</b>
+                </span>
               )),
           },
           {
@@ -126,14 +190,15 @@ export function Productos() {
           },
         ]}
       />
-      {datos?.hayMas && <p className="tenue">Hay más. Busca para acortar la lista.</p>}
       {creando && (
         <Crear
           alCerrar={() => setCreando(false)}
-          alCrear={(p) => {
+          alCrear={(p, unidades) => {
             setCreando(false);
             setAviso(
-              `${p.nombre} quedó en tu catálogo. Para venderlo, registra su ingreso en «Inventario».`,
+              unidades
+                ? `${p.nombre} quedó en tu catálogo con ${unidades} unidades. Ya se puede vender.`
+                : `${p.nombre} quedó en tu catálogo. Para venderlo, registra su ingreso en «Inventario».`,
             );
             recargar();
           }}
@@ -172,12 +237,14 @@ function CamposPresentacion({
     <div className="cuatro-columnas">
       <Campo
         etiqueta="Nombre"
+        obligatorio
         placeholder="Caja x 100"
         value={de.nombre}
         alCambiar={(nombre) => alCambiar({ ...de, nombre })}
       />
       <Campo
         etiqueta="Unidades que trae"
+        obligatorio
         inputMode="numeric"
         placeholder="100"
         value={de.factor}
@@ -185,12 +252,15 @@ function CamposPresentacion({
       />
       <Campo
         etiqueta="Precio (S/)"
+        obligatorio
+        placeholder="0.00"
         inputMode="decimal"
         value={de.precio}
         alCambiar={(precio) => alCambiar({ ...de, precio })}
       />
       <Campo
         etiqueta="Código de barras"
+        placeholder="Opcional"
         value={de.codigoBarras}
         alCambiar={(codigoBarras) => alCambiar({ ...de, codigoBarras })}
       />
@@ -198,90 +268,124 @@ function CamposPresentacion({
   );
 }
 
-/** El producto sale del catálogo maestro: de ahí vienen su receta, su IGV y si está prohibido. */
-function Crear({ alCerrar, alCrear }: { alCerrar: () => void; alCrear: (p: Producto) => void }) {
+const PROPIO_VACIO = {
+  nombre: '',
+  condicionVenta: '',
+  principioActivo: '',
+  concentracion: '',
+  laboratorio: '',
+  registroSanitario: '',
+};
+const INGRESO_VACIO = { lote: '', vencimiento: '', cantidad: '', costo: '' };
+
+/**
+ * Del catálogo nacional vienen la receta, el IGV y si está prohibido; por eso va primero. Lo que
+ * no está ahí se registra a mano, y la API revisa que no sea un prohibido ni un controlado.
+ */
+function Crear({
+  alCerrar,
+  alCrear,
+}: {
+  alCerrar: () => void;
+  alCrear: (p: Producto, unidades?: number) => void;
+}) {
+  const [elegido, setAMano] = useState<boolean>();
   const [texto, setTexto] = useState('');
   const { datos, falla } = useDatos<{ productos: DelMaestro[] }>(
-    texto.trim().length >= 2 ? `catalogo-maestro?buscar=${encodeURIComponent(texto)}` : null,
-    200,
+    `catalogo-maestro?buscar=${encodeURIComponent(texto)}`,
+    texto ? 200 : 0,
   );
   const [maestro, setMaestro] = useState<DelMaestro>();
+  const [propio, setPropio] = useState(PROPIO_VACIO);
   const [presentaciones, setPresentaciones] = useState<Borrador[]>([PRESENTACION_VACIA]);
-  const { ocupado, mensaje, ejecutar } = useAccion();
+  const [ingreso, setIngreso] = useState(INGRESO_VACIO);
+  // Ya se guardó, pero su primer lote no: al reintentar no se crea dos veces.
+  const [creado, setCreado] = useState<Producto>();
+  const { ocupado, mensaje, setMensaje, ejecutar } = useAccion();
+  // Con el catálogo nacional vacío no hay qué buscar: se pasa directo al formulario.
+  const sinCatalogo = texto === '' && datos?.productos.length === 0;
+  const aMano = elegido ?? sinCatalogo;
+  const conIngreso = Object.values(ingreso).some((valor) => valor.trim());
+  const de = (campo: keyof typeof PROPIO_VACIO) => ({
+    value: propio[campo],
+    alCambiar: (valor: string) => setPropio((antes) => ({ ...antes, [campo]: valor })),
+  });
+  const del = (campo: keyof typeof INGRESO_VACIO) => ({
+    value: ingreso[campo],
+    alCambiar: (valor: string) => setIngreso((antes) => ({ ...antes, [campo]: valor })),
+  });
 
   function enviar(evento: FormEvent) {
     evento.preventDefault();
-    if (!maestro) return;
-    void ejecutar(async () =>
-      alCrear(
-        await pedir<Producto>('POST', 'productos', {
-          productoMaestroId: maestro.id,
+    if (!aMano && !maestro) return;
+    void ejecutar(async () => {
+      const producto =
+        creado ??
+        (await pedir<Producto>('POST', 'productos', {
+          ...(aMano ? { propio } : { productoMaestroId: maestro!.id }),
           presentaciones: presentaciones.map(paraEnviar),
-        }),
-      ),
-    );
+        }));
+      if (!conIngreso) return alCrear(producto);
+      setCreado(producto);
+      try {
+        const { stock } = await pedir<{ stock: number }>('POST', 'ingresos', {
+          productoId: producto.id,
+          lote: ingreso.lote,
+          vencimiento: ingreso.vencimiento,
+          cantidad: Number(ingreso.cantidad),
+          costoUnitario: ingreso.costo.trim().replace(',', '.'),
+        });
+        alCrear(producto, stock);
+      } catch (error) {
+        setMensaje(`El producto ya se guardó, pero falta su stock: ${mensajeDe(error)}`);
+      }
+    });
   }
 
   return (
-    <Dialogo ancho titulo="Nuevo producto" alCerrar={ocupado ? undefined : alCerrar}>
+    <Dialogo
+      ancho
+      titulo="Nuevo producto"
+      detalle="Agrégalo a tu catálogo con sus precios y, si ya lo tienes en el estante, su primer lote."
+      alCerrar={ocupado ? undefined : creado ? () => alCrear(creado) : alCerrar}
+    >
       <form onSubmit={enviar}>
-        {maestro ? (
-          <>
-            <p className="elegido">
-              <span>
-                <b>{maestro.nombre}</b>
-                <small>
-                  {[
-                    maestro.laboratorio,
-                    maestro.registroSanitario,
-                    CONDICION[maestro.condicionVenta ?? ''],
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              </span>
-              <button type="button" className="boton chico" onClick={() => setMaestro(undefined)}>
-                Cambiar
-              </button>
-            </p>
-            <h3>Cómo lo vendes</h3>
-            <p className="tenue">
-              Una fila por presentación: la caja entera, el blíster, la tableta suelta. Las unidades
-              son las tabletas o cápsulas que trae cada una.
-            </p>
-            {presentaciones.map((p, i) => (
-              <CamposPresentacion
-                key={i}
-                de={p}
-                alCambiar={(nueva) =>
-                  setPresentaciones(presentaciones.map((antes, j) => (j === i ? nueva : antes)))
-                }
-              />
-            ))}
+        {!maestro && !creado && (
+          <div className="caminos" role="group" aria-label="De dónde sale el producto">
+            <button type="button" aria-pressed={!aMano} onClick={() => setAMano(false)}>
+              <b>Elegir del catálogo nacional</b>
+              <small>Para medicamentos. Trae el laboratorio, el registro y la receta.</small>
+            </button>
             <button
               type="button"
-              className="boton chico"
-              onClick={() => setPresentaciones([...presentaciones, PRESENTACION_VACIA])}
+              aria-pressed={aMano}
+              onClick={() => {
+                setAMano(true);
+                if (!propio.nombre) setPropio({ ...propio, nombre: texto });
+              }}
             >
-              Agregar otra presentación
+              <b>Registrarlo a mano</b>
+              <small>Para lo que no está en el catálogo: tú escribes sus datos.</small>
             </button>
-          </>
-        ) : (
+          </div>
+        )}
+        {!aMano && !maestro && (
           <>
             <Campo
               etiqueta="Buscar en el catálogo nacional"
-              nota="Por nombre, principio activo o registro sanitario."
+              placeholder="Ej. ibuprofeno"
+              nota="Por nombre, principio activo o registro sanitario. Elige uno de la lista para ponerle precio."
               value={texto}
               alCambiar={setTexto}
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
             <Falla mensaje={falla} />
             {datos?.productos.length === 0 && (
-              <p className="tenue">
-                No está en el catálogo nacional. Lo agrega el equipo de BoticaPro.
+              <p className="nota aviso">
+                No está en el catálogo nacional. Pulsa «Registrarlo a mano» y escribe sus datos.
               </p>
             )}
-            <ul className="opciones compactas">
+            <ul className="opciones compactas del-catalogo">
               {datos?.productos.map((p) => (
                 <li key={p.id}>
                   <button
@@ -304,11 +408,123 @@ function Crear({ alCerrar, alCrear }: { alCerrar: () => void; alCrear: (p: Produ
             </ul>
           </>
         )}
+        {maestro && !creado && (
+          <p className="elegido">
+            <span>
+              <b>{maestro.nombre}</b>
+              <small>
+                {[
+                  maestro.laboratorio,
+                  maestro.registroSanitario,
+                  CONDICION[maestro.condicionVenta ?? ''],
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </span>
+            <button type="button" className="boton chico" onClick={() => setMaestro(undefined)}>
+              Cambiar
+            </button>
+          </p>
+        )}
+        {creado && (
+          <p className="elegido">
+            <span>
+              <b>{creado.nombre}</b>
+              <small>Ya está en tu catálogo</small>
+            </span>
+          </p>
+        )}
+        {aMano && !creado && (
+          <Seccion titulo="Datos del producto">
+            <div className="dos-columnas">
+              <Campo
+                etiqueta="Nombre del producto"
+                obligatorio
+                placeholder="Ej. Crema de manos Aloe 60 g"
+                {...de('nombre')}
+              />
+              <Elegir
+                etiqueta="Cómo se vende"
+                vacia="Elige una"
+                opciones={[
+                  { valor: 'sin_receta', nombre: 'Sin receta' },
+                  { valor: 'receta', nombre: 'Con receta médica' },
+                ]}
+                {...de('condicionVenta')}
+              />
+              <Campo etiqueta="Laboratorio o marca" {...de('laboratorio')} />
+              <Campo
+                etiqueta="Registro sanitario"
+                nota="Está impreso en el envase."
+                {...de('registroSanitario')}
+              />
+              <Campo
+                etiqueta="Principio activo"
+                nota="Solo si es un medicamento."
+                {...de('principioActivo')}
+              />
+              <Campo etiqueta="Concentración" placeholder="Ej. 500 mg" {...de('concentracion')} />
+            </div>
+            <p className="tenue">
+              Se vende con IGV. Los controlados y lo prohibido en boticas no se registran a mano.
+            </p>
+          </Seccion>
+        )}
+        {(aMano || maestro) && !creado && (
+          <Seccion
+            titulo="Cómo lo vendes"
+            detalle="Una fila por presentación: la caja entera, el blíster, la tableta suelta. Las unidades son las que trae cada una."
+          >
+            {presentaciones.map((p, i) => (
+              <CamposPresentacion
+                key={i}
+                de={p}
+                alCambiar={(nueva) =>
+                  setPresentaciones(presentaciones.map((antes, j) => (j === i ? nueva : antes)))
+                }
+              />
+            ))}
+            <button
+              type="button"
+              className="boton chico"
+              onClick={() => setPresentaciones([...presentaciones, PRESENTACION_VACIA])}
+            >
+              Agregar otra presentación
+            </button>
+          </Seccion>
+        )}
+        {(aMano || maestro) && (
+          <Seccion
+            titulo="Primer lote (opcional)"
+            detalle="Si ya lo tienes en el estante, cópialo del envase y podrás venderlo de inmediato."
+          >
+            <div className="cuatro-columnas">
+              <Campo etiqueta="Lote" {...del('lote')} />
+              <Campo etiqueta="Vencimiento" type="date" {...del('vencimiento')} />
+              <Campo etiqueta="Unidades que hay" inputMode="numeric" {...del('cantidad')} />
+              <Campo
+                etiqueta="Costo por unidad (S/)"
+                inputMode="decimal"
+                placeholder="0.00"
+                {...del('costo')}
+              />
+            </div>
+          </Seccion>
+        )}
         <Falla mensaje={mensaje} />
-        {maestro && (
+        {(aMano || maestro) && (
           <div className="acciones">
+            <button
+              type="button"
+              className="boton"
+              disabled={ocupado}
+              onClick={creado ? () => alCrear(creado) : alCerrar}
+            >
+              {creado ? 'Dejarlo sin stock' : 'Cancelar'}
+            </button>
             <button className="boton principal" disabled={ocupado}>
-              Crear producto
+              {creado ? 'Guardar el lote' : 'Crear producto'}
             </button>
           </div>
         )}
@@ -340,62 +556,69 @@ function Editar({ id, alCerrar }: { id: string; alCerrar: () => void }) {
     <Dialogo
       ancho
       titulo={producto?.nombre ?? 'Producto'}
+      detalle="Precios, presentaciones y cuándo volver a pedirlo."
       alCerrar={ocupado ? undefined : alCerrar}
     >
       <Falla mensaje={falla ?? mensaje} />
       <Aviso>{aviso}</Aviso>
-      {producto?.presentaciones.map((p) => (
-        <EditarPresentacion
-          key={`${p.id}${p.precio}${p.activa}`}
-          de={p}
-          ocupado={ocupado}
-          alGuardar={(cambios, listo) =>
-            guardar(() => pedir('PATCH', `productos/${id}/presentaciones/${p.id}`, cambios), listo)
-          }
-        />
-      ))}
-      {nueva ? (
-        <>
-          <CamposPresentacion de={nueva} alCambiar={setNueva} />
+      <Seccion titulo="Presentaciones y precios">
+        {producto?.presentaciones.map((p) => (
+          <EditarPresentacion
+            key={`${p.id}${p.precio}${p.activa}`}
+            de={p}
+            ocupado={ocupado}
+            alGuardar={(cambios, listo) =>
+              guardar(
+                () => pedir('PATCH', `productos/${id}/presentaciones/${p.id}`, cambios),
+                listo,
+              )
+            }
+          />
+        ))}
+        {nueva ? (
+          <>
+            <CamposPresentacion de={nueva} alCambiar={setNueva} />
+            <button
+              className="boton chico"
+              disabled={ocupado}
+              onClick={() =>
+                guardar(async () => {
+                  await pedir('POST', `productos/${id}/presentaciones`, paraEnviar(nueva));
+                  setNueva(undefined);
+                }, 'Presentación agregada.')
+              }
+            >
+              Guardar presentación
+            </button>
+          </>
+        ) : (
+          <button className="boton chico" onClick={() => setNueva(PRESENTACION_VACIA)}>
+            Agregar presentación
+          </button>
+        )}
+      </Seccion>
+      <Seccion titulo="Cuándo volver a pedir">
+        <div className="con-accion">
+          <Campo
+            etiqueta="Avisar cuando queden estas unidades o menos, en esta sede"
+            inputMode="numeric"
+            value={punto}
+            alCambiar={setPunto}
+          />
           <button
-            className="boton chico"
-            disabled={ocupado}
+            className="boton"
+            disabled={ocupado || !/^\d+$/.test(punto)}
             onClick={() =>
-              guardar(async () => {
-                await pedir('POST', `productos/${id}/presentaciones`, paraEnviar(nueva));
-                setNueva(undefined);
-              }, 'Presentación agregada.')
+              guardar(
+                () => pedir('PUT', `productos/${id}/reposicion`, { punto: Number(punto) }),
+                `Se sugerirá comprarlo cuando queden ${punto}.`,
+              )
             }
           >
-            Guardar presentación
+            Guardar
           </button>
-        </>
-      ) : (
-        <button className="boton chico" onClick={() => setNueva(PRESENTACION_VACIA)}>
-          Agregar presentación
-        </button>
-      )}
-      <h3>Cuándo volver a pedir</h3>
-      <div className="con-accion">
-        <Campo
-          etiqueta="Avisar cuando queden estas unidades o menos, en esta sede"
-          inputMode="numeric"
-          value={punto}
-          alCambiar={setPunto}
-        />
-        <button
-          className="boton"
-          disabled={ocupado || !/^\d+$/.test(punto)}
-          onClick={() =>
-            guardar(
-              () => pedir('PUT', `productos/${id}/reposicion`, { punto: Number(punto) }),
-              `Se sugerirá comprarlo cuando queden ${punto}.`,
-            )
-          }
-        >
-          Guardar
-        </button>
-      </div>
+        </div>
+      </Seccion>
       {producto && (
         <div className="acciones">
           <button

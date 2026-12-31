@@ -1,4 +1,16 @@
-import { Area, Aviso, Elegir, Etiqueta, Indicadores, Tabla, Titulo, useDatos } from '@boticapro/ui';
+import {
+  Area,
+  Aviso,
+  Elegir,
+  Etiqueta,
+  Indicadores,
+  Tabla,
+  Titulo,
+  useDatos,
+  coincide,
+  Filtros,
+  useFiltros,
+} from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
 import { esCodigo, pedir } from '../api';
 import { Campo, Falla } from '../Campo';
@@ -40,6 +52,13 @@ export function Temperatura({ rol }: { rol: string }) {
   }>(`temperatura?desde=${hoyEnLima(1 - Number(dias))}&hasta=${hoyEnLima()}`);
   const [aviso, setAviso] = useState<string>();
   const [creando, setCreando] = useState(false);
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', ambiente: '', rango: '' });
+  const visibles = datos?.registros.filter(
+    (r) =>
+      (!filtros.ambiente || r.ambiente === filtros.ambiente) &&
+      (!filtros.rango || r.fueraDeRango === (filtros.rango === 'fuera')) &&
+      coincide(filtros.buscar, r.usuario, r.ambiente, r.accionCorrectiva),
+  );
   const fuera = datos?.registros.filter((r) => r.fueraDeRango).length ?? 0;
   const conHueco = new Set(datos?.huecos.map((h) => h.dia)).size;
 
@@ -62,18 +81,38 @@ export function Temperatura({ rol }: { rol: string }) {
       {datos && (
         <Indicadores
           de={[
-            { nombre: 'Registros', valor: datos.registros.length, nota: `Últimos ${dias} días` },
+            {
+              nombre: 'Registros',
+              valor: datos.registros.length,
+              nota: `Últimos ${dias} días`,
+              icono: 'temperatura',
+            },
             {
               nombre: 'Fuera de rango',
               valor: fuera,
               nota: 'Con su acción correctiva',
               tono: fuera ? 'aviso' : undefined,
+              icono: 'alerta',
+              ver: fuera
+                ? {
+                    texto: 'Ver cuáles son',
+                    activo: filtros.rango === 'fuera',
+                    alPulsar: () => poner({ rango: filtros.rango === 'fuera' ? '' : 'fuera' }),
+                  }
+                : undefined,
             },
-            { nombre: 'Días con algún hueco', valor: conHueco, tono: conHueco ? 'aviso' : 'bien' },
+            {
+              nombre: 'Días con algún hueco',
+              valor: conHueco,
+              nota: 'Faltó registrar algún ambiente',
+              icono: 'reloj',
+              tono: conHueco ? 'aviso' : 'bien',
+            },
             {
               nombre: 'Falta hoy',
               valor: datos.ambientes.filter((a) => !a.registradoHoy).length,
               nota: `De ${datos.ambientes.length} ambientes`,
+              icono: 'listo',
             },
           ]}
         />
@@ -92,21 +131,55 @@ export function Temperatura({ rol }: { rol: string }) {
           }}
         />
       )}
-      <Elegir
-        etiqueta="Ver"
-        value={dias}
-        alCambiar={setDias}
-        opciones={[
-          { valor: '7', nombre: 'Últimos 7 días' },
-          { valor: '30', nombre: 'Últimos 30 días' },
-          { valor: '90', nombre: 'Últimos 90 días' },
-        ]}
-      />
+      <div className="separado">
+        <Filtros
+          etiqueta="Quien registró, ambiente o acción"
+          ejemplo="Ej. refrigeración"
+          texto={filtros.buscar}
+          alBuscar={(buscar) => poner({ buscar })}
+          hallados={[visibles?.length, 'registro', 'registros']}
+          hay={hay}
+          alLimpiar={limpiar}
+        >
+          <Elegir
+            etiqueta="Fechas"
+            value={dias}
+            alCambiar={setDias}
+            opciones={[
+              { valor: '7', nombre: 'Últimos 7 días' },
+              { valor: '30', nombre: 'Últimos 30 días' },
+              { valor: '90', nombre: 'Últimos 90 días' },
+            ]}
+          />
+          <Elegir
+            etiqueta="Ambiente"
+            vacia="Todos"
+            value={filtros.ambiente}
+            alCambiar={(ambiente) => poner({ ambiente })}
+            opciones={(datos?.ambientes ?? []).map((a) => ({ valor: a.nombre, nombre: a.nombre }))}
+          />
+          <Elegir
+            etiqueta="Estado"
+            vacia="Todos"
+            value={filtros.rango}
+            alCambiar={(rango) => poner({ rango })}
+            opciones={[
+              { valor: 'fuera', nombre: 'Fuera de rango' },
+              { valor: 'bien', nombre: 'En rango' },
+            ]}
+          />
+        </Filtros>
+      </div>
       <Tabla
         titulo="Registros"
-        filas={datos?.registros}
+        tono={(r) => (r.fueraDeRango ? 'mal' : undefined)}
+        filas={visibles}
         clave={(r) => r.id}
-        vacio="Todavía no hay registros."
+        vacio={
+          hay
+            ? 'Ningún registro coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay registros.'
+        }
         columnas={[
           {
             titulo: 'Cuándo',

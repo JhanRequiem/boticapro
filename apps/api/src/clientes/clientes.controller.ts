@@ -27,7 +27,7 @@ import { Clientes, leerDocumento } from './clientes.js';
 import { Encargos, PASOS_A_MANO } from './encargos.js';
 import { Exige, Modulo } from '../plataforma/permisos.js';
 import { Crm, SEGMENTOS } from './crm.js';
-import { Fichas } from './fichas.js';
+import { Fichas, GRUPOS, type Grupo } from './fichas.js';
 
 @Controller()
 export class ClientesController {
@@ -56,8 +56,13 @@ export class ClientesController {
 
   @Get('clientes')
   @Modulo('clientes')
-  listar(@Query('buscar') texto: unknown, @Req() peticion: PeticionConSesion) {
-    return this.fichas.listar(limpiar(texto, 100), peticion.sesion!);
+  listar(@Query() consulta: unknown, @Req() peticion: PeticionConSesion) {
+    const { buscar, grupo } = campos(consulta);
+    return this.fichas.listar(
+      limpiar(buscar, 100),
+      peticion.sesion!,
+      (Object.keys(GRUPOS) as Grupo[]).find((posible) => posible === grupo),
+    );
   }
 
   @Get('clientes/:id')

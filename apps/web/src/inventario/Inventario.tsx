@@ -1,4 +1,16 @@
-import { Aviso, Barras, Indicadores, Marcar, Tabla, Titulo, useDatos } from '@boticapro/ui';
+import {
+  Aviso,
+  Barras,
+  conFiltros,
+  Elegir,
+  Filtros,
+  Indicadores,
+  Seccion,
+  Tabla,
+  Titulo,
+  useDatos,
+  useFiltros,
+} from '@boticapro/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { mensajeDe, pedir } from '../api';
 import { Campo, Falla } from '../Campo';
@@ -41,24 +53,41 @@ const ESTADOS = {
   vigente: ['Vigente', 'bien'],
 } as const;
 
+/** Los plazos que entiende `GET /lotes`. */
+const PLAZOS = [
+  { valor: 'vencidos', nombre: 'Ya vencidos' },
+  { valor: 'por_vencer', nombre: 'Por vencer pronto' },
+  { valor: 'dias30', nombre: 'De hoy a 30 días' },
+  { valor: 'dias90', nombre: 'De 31 a 90 días' },
+  { valor: 'dias180', nombre: 'De 91 a 180 días' },
+  { valor: 'mas180', nombre: 'Más de 180 días' },
+  { valor: 'vigentes', nombre: 'Vigentes' },
+];
+/** En el orden en que llegan los tramos del resumen. */
+const DE_TRAMO = ['vencidos', 'dias30', 'dias90', 'dias180', 'mas180'];
+
 type Ventana = { cual: 'ingreso' | 'conteo' | 'canje' } | { cual: 'kardex' | 'baja'; lote: Lote };
 
 export function Inventario({ rol }: { rol: string }) {
-  const [texto, setTexto] = useState('');
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', vence: '', orden: '' });
   const [aviso, setAviso] = useState<string>();
   const [ventana, setVentana] = useState<Ventana>();
-  const [soloPorVencer, setSoloPorVencer] = useState(false);
   const {
     datos: lista,
     falla,
     recargar,
   } = useDatos<{ lotes: Lote[]; hayMas: boolean }>(
-    `lotes?buscar=${encodeURIComponent(texto)}`,
-    texto ? 200 : 0,
+    conFiltros('lotes', filtros),
+    filtros.buscar ? 200 : 0,
   );
   const { datos: resumen, recargar: recargarResumen } = useDatos<Resumen>('inventario/resumen');
   const edita = puedeEditarInventario(rol);
   const conCosto = lista?.lotes.some(({ costoUnitario }) => costoUnitario !== undefined);
+  const ver = (vence: string, texto: string) => ({
+    texto,
+    activo: filtros.vence === vence,
+    alPulsar: () => poner({ vence: filtros.vence === vence ? '' : vence }),
+  });
   const cerrar = () => setVentana(undefined);
   const listo = (mensaje: string) => {
     cerrar();
@@ -70,7 +99,7 @@ export function Inventario({ rol }: { rol: string }) {
   return (
     <>
       <Titulo
-        detalle="El stock vive en el lote. Siempre sale primero el que vence antes."
+        detalle="Qué hay en el estante, de qué lote y cuándo vence. Al vender sale primero lo que vence antes."
         acciones={
           <>
             {puedeContar(rol) && (
@@ -100,42 +129,76 @@ export function Inventario({ rol }: { rol: string }) {
             {
               nombre: 'Productos con stock',
               valor: resumen.productos,
-              nota: `En ${resumen.lotes} lotes`,
+              nota: `Repartidos en ${resumen.lotes} lotes`,
+              icono: 'inventario',
             },
             {
               nombre: 'Lotes vencidos',
               valor: resumen.vencidos,
-              nota: 'Bloqueados para la venta',
+              nota: 'No se pueden vender: sepáralos',
               tono: resumen.vencidos ? 'mal' : undefined,
+              icono: 'alerta',
+              ver: resumen.vencidos ? ver('vencidos', 'Ver cuáles son') : undefined,
             },
             {
               nombre: 'Lotes por vencer',
               valor: resumen.porVencer,
               nota: `En los próximos ${resumen.umbral ?? 60} días`,
               tono: resumen.porVencer ? 'aviso' : undefined,
+              icono: 'reloj',
+              ver: resumen.porVencer ? ver('por_vencer', 'Ver cuáles son') : undefined,
             },
             {
-              nombre: 'Valorizado',
+              nombre: 'Lo que vale tu stock',
               valor: resumen.valorizado && soles(resumen.valorizado),
-              nota: 'Al costo de cada lote',
+              nota: 'Al costo que pagaste',
+              icono: 'dinero',
             },
           ]}
         />
       )}
-      <Campo
-        etiqueta="Buscar por producto o lote"
-        type="search"
-        value={texto}
-        alCambiar={setTexto}
-      />
-      <Marcar marcado={soloPorVencer} alCambiar={setSoloPorVencer}>
-        Solo vencidos y por vencer
-      </Marcar>
+      <Filtros
+        etiqueta="Producto o número de lote"
+        ejemplo="Ej. amoxicilina o L-1842"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[lista?.lotes.length, 'lote', 'lotes']}
+        hayMas={lista?.hayMas}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Cuándo vence"
+          vacia="Todos"
+          value={filtros.vence}
+          alCambiar={(vence) => poner({ vence })}
+          opciones={PLAZOS}
+        />
+        <Elegir
+          etiqueta="Ordenar por"
+          vacia="Lo que vence antes"
+          value={filtros.orden}
+          alCambiar={(orden) => poner({ orden })}
+          opciones={[
+            { valor: 'producto', nombre: 'Nombre del producto' },
+            { valor: 'menos_stock', nombre: 'Menos unidades' },
+            { valor: 'mas_stock', nombre: 'Más unidades' },
+          ]}
+        />
+      </Filtros>
       <Falla mensaje={falla} />
       <Tabla
-        filas={lista?.lotes.filter((l) => !soloPorVencer || l.estado !== 'vigente')}
+        titulo="Lotes en esta sede"
+        filas={lista?.lotes}
+        tono={(l) =>
+          l.estado === 'vencido' ? 'mal' : l.estado === 'por_vencer' ? 'aviso' : undefined
+        }
         clave={(l) => l.id}
-        vacio="No hay lotes con stock que mostrar."
+        vacio={
+          hay
+            ? 'Ningún lote coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay mercadería. Pulsa «Registrar ingreso» para cargar el primer lote.'
+        }
         columnas={[
           { titulo: 'Producto', celda: (l) => <b>{l.producto}</b> },
           { titulo: 'Lote', celda: (l) => l.lote },
@@ -185,17 +248,25 @@ export function Inventario({ rol }: { rol: string }) {
           },
         ]}
       />
-      {lista?.hayMas && <p className="tenue">Hay más. Busca para acortar la lista.</p>}
       {resumen && (
         <section className="tarjeta ancha">
-          <h2>Cuándo vence lo que tienes</h2>
-          <p className="tenue">Unidades por tramo de vencimiento.</p>
+          <h2>Cuándo vence tu mercadería</h2>
+          <p className="tenue">
+            Cuántas unidades vencen en cada plazo, para venderlas o canjearlas a tiempo. Pulsa un
+            plazo y la lista de arriba mostrará esos lotes.
+          </p>
           <Barras
             de={resumen.tramos.map(({ tramo, unidades }, i) => ({
               nombre: tramo,
               valor: unidades,
               texto: `${unidades}`,
               tono: i === 0 ? 'mal' : i === 1 ? 'aviso' : undefined,
+              alPulsar: unidades
+                ? () => {
+                    poner({ vence: DE_TRAMO[i], buscar: '' });
+                    document.querySelector('.buscador')?.scrollIntoView?.({ block: 'start' });
+                  }
+                : undefined,
             }))}
           />
         </section>
@@ -275,75 +346,88 @@ function Ingresar({
   }
 
   return (
-    <Dialogo titulo="Registrar ingreso" alCerrar={ocupado ? undefined : alCerrar}>
+    <Dialogo
+      titulo="Registrar ingreso"
+      detalle="Mercadería que entra al estante, con el lote y el vencimiento de su envase."
+      alCerrar={ocupado ? undefined : alCerrar}
+    >
       <form onSubmit={enviar}>
-        {producto ? (
-          <p className="elegido">
-            <b>{producto.nombre}</b>
-            <button type="button" className="boton chico" onClick={() => setProducto(undefined)}>
-              Cambiar
-            </button>
-          </p>
-        ) : (
-          <>
+        <Seccion titulo="Qué producto entra">
+          {producto ? (
+            <p className="elegido">
+              <b>{producto.nombre}</b>
+              <button type="button" className="boton chico" onClick={() => setProducto(undefined)}>
+                Cambiar
+              </button>
+            </p>
+          ) : (
+            <>
+              <Campo
+                etiqueta="Producto"
+                obligatorio
+                placeholder="Escribe parte del nombre"
+                autoFocus
+                value={texto}
+                alCambiar={setTexto}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  if (productos[0]) setProducto(productos[0]);
+                }}
+              />
+              {texto.trim().length >= 2 && (
+                <ul className="opciones compactas">
+                  {productos.map((p) => (
+                    <li key={p.id}>
+                      <button type="button" onClick={() => setProducto(p)}>
+                        <span>
+                          <b>{p.nombre}</b>
+                          <small>{p.laboratorio}</small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </Seccion>
+        <Seccion titulo="Lote, cantidad y costo">
+          <div className="dos-columnas">
             <Campo
-              etiqueta="Producto"
-              placeholder="Escribe parte del nombre"
-              autoFocus
-              value={texto}
-              alCambiar={setTexto}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                e.preventDefault();
-                if (productos[0]) setProducto(productos[0]);
-              }}
+              key={producto?.id}
+              etiqueta="Lote"
+              obligatorio
+              autoFocus={!!producto}
+              value={datos.lote}
+              alCambiar={cambiar('lote')}
             />
-            {texto.trim().length >= 2 && (
-              <ul className="opciones compactas">
-                {productos.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => setProducto(p)}>
-                      <span>
-                        <b>{p.nombre}</b>
-                        <small>{p.laboratorio}</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-        <div className="dos-columnas">
-          <Campo
-            key={producto?.id}
-            etiqueta="Lote"
-            autoFocus={!!producto}
-            value={datos.lote}
-            alCambiar={cambiar('lote')}
-          />
-          <Campo
-            etiqueta="Vencimiento"
-            type="date"
-            nota="Cópialo del envase. Si solo dice mes y año, pon el último día del mes."
-            value={datos.vencimiento}
-            alCambiar={cambiar('vencimiento')}
-          />
-          <Campo
-            etiqueta="Unidades"
-            inputMode="numeric"
-            nota="Tabletas o cápsulas sueltas: una caja de 100 son 100."
-            value={datos.cantidad}
-            alCambiar={cambiar('cantidad')}
-          />
-          <Campo
-            etiqueta="Costo por unidad (S/)"
-            inputMode="decimal"
-            nota="De cada tableta, no de la caja."
-            value={datos.costo}
-            alCambiar={cambiar('costo')}
-          />
-        </div>
+            <Campo
+              etiqueta="Vencimiento"
+              obligatorio
+              type="date"
+              nota="Cópialo del envase. Si solo dice mes y año, pon el último día del mes."
+              value={datos.vencimiento}
+              alCambiar={cambiar('vencimiento')}
+            />
+            <Campo
+              etiqueta="Unidades"
+              obligatorio
+              inputMode="numeric"
+              nota="Tabletas o cápsulas sueltas: una caja de 100 son 100."
+              value={datos.cantidad}
+              alCambiar={cambiar('cantidad')}
+            />
+            <Campo
+              etiqueta="Costo por unidad (S/)"
+              obligatorio
+              inputMode="decimal"
+              nota="De cada tableta, no de la caja."
+              value={datos.costo}
+              alCambiar={cambiar('costo')}
+            />
+          </div>
+        </Seccion>
         <Falla mensaje={mensaje} />
         <div className="acciones">
           <button type="button" className="boton" disabled={ocupado} onClick={alCerrar}>

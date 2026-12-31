@@ -33,6 +33,9 @@ it('crea un producto desde el catálogo nacional con sus presentaciones', async 
   const pedidos = conApi({
     'GET /api/sesion': [sesion('administrador')],
     'GET /api/productos?buscar=': [[200, { productos: [], hayMas: false }]],
+    'GET /api/catalogo-maestro?buscar=': [
+      [200, { productos: [{ id: 'm0', nombre: 'Aspirina 100 mg' }] }],
+    ],
     'GET /api/catalogo-maestro?buscar=ibu': [
       [
         200,
@@ -68,6 +71,76 @@ it('crea un producto desde el catálogo nacional con sus presentaciones', async 
     productoMaestroId: 'm1',
     presentaciones: [{ nombre: 'Tableta', factor: 1, precio: '0.50', codigoBarras: '' }],
   });
+});
+
+it('con el catálogo nacional vacío registra a mano; si falla el lote, no crea el producto dos veces', async () => {
+  const pedidos = conApi({
+    'GET /api/sesion': [sesion('administrador')],
+    'GET /api/productos?buscar=': [[200, { productos: [], hayMas: false }]],
+    'GET /api/catalogo-maestro?buscar=': [[200, { productos: [] }]],
+    'POST /api/productos': [[201, { id: 'p1', nombre: 'Crema Aloe', presentaciones: [] }]],
+    'POST /api/ingresos': [
+      [400, { message: 'Ese lote ya venció' }],
+      [201, { stock: 5 }],
+    ],
+  });
+  await pulsar('Productos');
+  await pulsar('Nuevo producto');
+  await escribir('Nombre del producto', 'Crema Aloe');
+  await escribir('Cómo se vende', 'sin_receta');
+  await escribir('Nombre', 'Tubo');
+  await escribir('Unidades que trae', '1');
+  await escribir('Precio (S/)', '14,90');
+  await escribir('Lote', 'A1');
+  await escribir('Vencimiento', '2020-01-31');
+  await escribir('Unidades que hay', '5');
+  await escribir('Costo por unidad (S/)', '8');
+  await pulsar('Crear producto');
+  expect((await screen.findByRole('alert')).textContent).toContain('ya se guardó');
+  await escribir('Vencimiento', '2030-01-31');
+  await pulsar('Guardar el lote');
+
+  expect((await screen.findByRole('status')).textContent).toContain('con 5 unidades');
+  const enviados = pedidos.filter(({ ruta }) => ruta === 'POST /api/productos');
+  expect(enviados).toHaveLength(1);
+  expect(enviados[0]!.cuerpo).toMatchObject({
+    propio: { nombre: 'Crema Aloe', condicionVenta: 'sin_receta' },
+    presentaciones: [{ nombre: 'Tubo', factor: 1, precio: '14.90' }],
+  });
+});
+
+it('los filtros de una lista la acortan, dicen cuántos quedan y se limpian', async () => {
+  const encargo = (numero: string, producto: string, estado: string) => ({
+    id: numero,
+    numero,
+    producto,
+    estado,
+    unidades: 1,
+    creadoEn: '2026-12-28T15:00:00Z',
+  });
+  conApi({
+    'GET /api/sesion': [sesion('cajero')],
+    'GET /api/encargos': [
+      [
+        200,
+        {
+          encargos: [
+            encargo('E-1', 'Losartán 50 mg', 'pendiente'),
+            encargo('E-2', 'Amoxil 500 mg', 'llego'),
+          ],
+        },
+      ],
+    ],
+  });
+  await pulsar('Encargos');
+  await screen.findByText('2 encargos');
+  await escribir('Cliente, teléfono, producto o número', 'losartan');
+  await screen.findByText('1 encargo');
+  expect(screen.queryByText('Amoxil 500 mg')).toBeNull();
+  await escribir('Estado', 'llego');
+  await screen.findByText(/Ningún encargo coincide/);
+  await pulsar('Limpiar filtros');
+  await screen.findByText('2 encargos');
 });
 
 it('si se vendió mientras contaba, borra solo ese conteo para volver a hacerlo', async () => {

@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'kysely';
-import { prohibido } from '../catalogo/catalogo.js';
+import { PROHIBIDO, prohibido } from '../catalogo/catalogo.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { siguienteCodigo } from '../plataforma/correlativo.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
@@ -54,7 +54,7 @@ export class Ordenes {
                                 WHERE e.producto_id = p.id AND e.estado = 'pendiente'), 0)::int AS encargado
                 FROM app.producto p
                 LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
-               WHERE p.activo AND NOT p.prohibido AND NOT coalesce(m.prohibido, false)) d) s
+               WHERE p.activo AND NOT ${PROHIBIDO}) d) s
         -- La droguería que vendió más barato la última vez en esta sede.
         LEFT JOIN LATERAL (
           SELECT * FROM (
@@ -112,7 +112,7 @@ export class Ordenes {
     const { tx } = this.base;
     await this.proveedores.exigir(proveedorId);
     const { rows: productos } = await sql<{ id: string; prohibido: boolean }>`
-      SELECT p.id, p.prohibido OR coalesce(m.prohibido, false) AS prohibido
+      SELECT p.id, ${PROHIBIDO} AS prohibido
         FROM app.producto p LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
        WHERE p.id = ANY(${lineas.map(({ productoId }) => productoId)}::uuid[])`.execute(tx);
     if (productos.some((p) => p.prohibido)) throw prohibido();

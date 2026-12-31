@@ -106,4 +106,10 @@ export const vistasDe = ({ usuario, modulos, soporte }: Sesion) =>
     ),
   }));
 
+/** Las pantallas de un rol con el plan completo, para explicar los perfiles. */
+export const pantallasDe = (rol: string) =>
+  GRUPOS.flatMap(({ vistas }) => vistas)
+    .filter(({ si }) => !si || si(rol))
+    .map(({ nombre }) => nombre);
+
 const NO_EN_SOPORTE = ['migracion', 'usuarios', 'suscripcion', 'ayuda'];

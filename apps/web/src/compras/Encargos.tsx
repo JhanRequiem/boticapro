@@ -1,11 +1,15 @@
 import {
   Aviso,
+  coincide,
   Elegir,
   Etiqueta,
+  Filtros,
   Indicadores,
+  Seccion,
   Tabla,
   Titulo,
   useDatos,
+  useFiltros,
   type Tono,
 } from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
@@ -43,7 +47,24 @@ export function Encargos() {
   const { ocupado, mensaje, ejecutar } = useAccion();
   const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState<string>();
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', estado: '' });
   const lista = datos?.encargos;
+  const visibles = lista?.filter(
+    (e) =>
+      (!filtros.estado ||
+        (filtros.estado === 'abiertos'
+          ? e.estado !== 'entregado' && e.estado !== 'cancelado'
+          : e.estado === filtros.estado)) &&
+      coincide(filtros.buscar, e.numero, e.cliente_nombre, e.telefono, e.producto),
+  );
+  const ver = (estado: Estado) =>
+    cuantos(estado)
+      ? {
+          texto: 'Ver cuáles son',
+          activo: filtros.estado === estado,
+          alPulsar: () => poner({ estado: filtros.estado === estado ? '' : estado }),
+        }
+      : undefined;
   const cuantos = (...estados: Estado[]) => lista?.filter((e) => estados.includes(e.estado)).length;
   const pasar = (encargo: Encargo, estado: Estado) =>
     void ejecutar(async () => {
@@ -67,20 +88,67 @@ export function Encargos() {
       <Falla mensaje={falla ?? mensaje} />
       <Indicadores
         de={[
-          { nombre: 'Por pedir', valor: cuantos('pendiente') },
-          { nombre: 'Pedidos', valor: cuantos('en_orden') },
+          {
+            nombre: 'Por pedir',
+            valor: cuantos('pendiente'),
+            nota: 'Entran a la próxima orden',
+            icono: 'encargos',
+            ver: ver('pendiente'),
+          },
+          {
+            nombre: 'Pedidos',
+            valor: cuantos('en_orden'),
+            nota: 'Vienen de la droguería',
+            icono: 'proveedores',
+            ver: ver('en_orden'),
+          },
           {
             nombre: 'Llegaron: avisar',
             valor: cuantos('llego'),
             tono: cuantos('llego') ? 'mal' : undefined,
+            nota: 'Llama o escribe al cliente',
+            icono: 'alerta',
+            ver: ver('llego'),
           },
-          { nombre: 'Avisados, por recoger', valor: cuantos('avisado') },
+          {
+            nombre: 'Avisados, por recoger',
+            valor: cuantos('avisado'),
+            nota: 'El cliente ya sabe',
+            icono: 'listo',
+            ver: ver('avisado'),
+          },
         ]}
       />
+      <Filtros
+        etiqueta="Cliente, teléfono, producto o número"
+        ejemplo="Ej. Quispe o E-00004"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[visibles?.length, 'encargo', 'encargos']}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Estado"
+          vacia="Todos"
+          value={filtros.estado}
+          alCambiar={(estado) => poner({ estado })}
+          opciones={[
+            { valor: 'abiertos', nombre: 'Sin terminar' },
+            ...Object.entries(ESTADOS).map(([valor, [nombre]]) => ({ valor, nombre })),
+          ]}
+        />
+      </Filtros>
       <Tabla
-        filas={lista}
+        titulo="Encargos de clientes"
+        tono={(e) => (e.estado === 'llego' ? 'aviso' : undefined)}
+        filas={visibles}
         clave={(e) => e.id}
-        vacio="No hay encargos."
+        vacio={
+          hay
+            ? 'Ningún encargo coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay encargos. Pulsa «Nuevo encargo» cuando un cliente pida algo que no tienes.'
+        }
         columnas={[
           {
             titulo: 'Encargo',
@@ -208,32 +276,48 @@ function NuevoEncargo({
     });
   }
   return (
-    <Dialogo titulo="Nuevo encargo" alCerrar={ocupado ? undefined : alCerrar}>
+    <Dialogo
+      titulo="Nuevo encargo"
+      detalle="Un cliente pide algo que no hay. Al recibirlo te avisamos a quién llamar."
+      alCerrar={ocupado ? undefined : alCerrar}
+    >
       <form onSubmit={enviar}>
-        <BuscarProducto
-          elegido={producto}
-          alElegir={(p) => {
-            setProducto(p);
-            setPresentacion(p?.presentaciones[0]?.id ?? '');
-          }}
-        />
-        <div className="dos-columnas">
-          {producto && (
-            <Elegir
-              etiqueta="Presentación"
-              value={presentacion}
-              alCambiar={setPresentacion}
-              opciones={producto.presentaciones.map((p) => ({ valor: p.id, nombre: p.nombre }))}
+        <Seccion titulo="Qué necesita">
+          <BuscarProducto
+            elegido={producto}
+            alElegir={(p) => {
+              setProducto(p);
+              setPresentacion(p?.presentaciones[0]?.id ?? '');
+            }}
+          />
+          <div className="dos-columnas">
+            {producto && (
+              <Elegir
+                etiqueta="Presentación"
+                value={presentacion}
+                alCambiar={setPresentacion}
+                opciones={producto.presentaciones.map((p) => ({ valor: p.id, nombre: p.nombre }))}
+              />
+            )}
+            <Campo
+              etiqueta="Cantidad"
+              obligatorio
+              inputMode="numeric"
+              value={cantidad}
+              alCambiar={setCantidad}
             />
-          )}
-          <Campo etiqueta="Cantidad" inputMode="numeric" value={cantidad} alCambiar={setCantidad} />
+          </div>
+        </Seccion>
+        <Seccion titulo="A quién se le avisa">
           <Campo
             etiqueta="Teléfono del cliente"
+            obligatorio
+            nota="Sin teléfono no hay cómo avisarle."
             inputMode="tel"
             value={telefono}
             alCambiar={setTelefono}
           />
-        </div>
+        </Seccion>
         <Falla mensaje={mensaje} />
         <div className="acciones">
           <button className="boton principal" disabled={ocupado}>

@@ -1,3 +1,5 @@
+import { createContext } from 'react';
+
 /** Los íconos del menú, tomados del prototipo. */
 const TRAZOS: Record<string, string> = {
   inicio: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9.5 21v-6h5v6',
@@ -47,6 +49,16 @@ const TRAZOS: Record<string, string> = {
   sacomunicados: 'M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM17 9a4 4 0 0 1 0 6',
   sabitacora: 'M12 7v5l3 2M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
 };
+
+TRAZOS.buscar = 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M20 20l-3.8-3.8';
+TRAZOS.alerta = 'M12 4 2.5 20h19L12 4zM12 10v4.5M12 17.2v.3';
+TRAZOS.listo = 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8.5 12.2l2.4 2.4 4.8-5';
+TRAZOS.reloj = TRAZOS.sabitacora!;
+TRAZOS.dinero = 'M2.5 6h19v12h-19zM9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M6 9.5v5M18 9.5v5';
+TRAZOS.producto = TRAZOS.sacatalogo!;
+
+/** El de la pantalla abierta: lo pone `Marco` y lo usan el título y las ventanas. */
+export const IconoDePantalla = createContext<string | undefined>(undefined);
 
 export const Icono = ({ de }: { de: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">

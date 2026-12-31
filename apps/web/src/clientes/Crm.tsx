@@ -73,6 +73,13 @@ export function Crm() {
           nombre: NOMBRES[segmento][0],
           valor: clientes.filter(({ enPausa }) => !enPausa).length,
           nota: 'Por escribir',
+          icono: 'crm',
+          ver: {
+            texto: 'Ver quiénes son',
+            quitar: 'Los ves abajo',
+            activo: cual === segmento,
+            alPulsar: () => setCual(segmento),
+          },
         }))}
       />
       <div className="pestanas" role="group" aria-label="Segmento">
@@ -105,6 +112,7 @@ export function Crm() {
         </p>
       ) : (
         <Tabla
+          titulo={NOMBRES[cual][0]}
           filas={elegido?.clientes}
           clave={(c) => c.id!}
           vacio="Nadie en este grupo por ahora."

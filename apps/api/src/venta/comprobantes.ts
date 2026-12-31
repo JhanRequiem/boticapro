@@ -71,6 +71,16 @@ const ENLACES = sql`
   LEFT JOIN app.comprobante n ON n.referencia_id = c.id AND n.tipo = '07'
   LEFT JOIN app.comprobante r ON r.id = c.referencia_id`;
 
+/** Con qué se acorta la lista. Lo que no llega no filtra. */
+export interface FiltroComprobantes {
+  tipo?: '01' | '03' | '07' | null;
+  medio?: string | null;
+  estado?: string | null;
+  desde?: string | null;
+  hasta?: string | null;
+}
+const MAXIMO = 100;
+
 @Injectable()
 export class Comprobantes {
   constructor(
@@ -79,20 +89,40 @@ export class Comprobantes {
     @Inject(Bitacora) private readonly bitacora: Bitacora,
   ) {}
 
-  /** Los 50 más recientes de la sede, o los que coinciden con lo buscado, y el resumen de hoy. */
-  async listar(texto: string) {
+  /** Los 100 más recientes de la sede que coinciden con lo buscado, y el resumen de hoy. */
+  async listar(
+    texto: string,
+    {
+      tipo = null,
+      medio = null,
+      estado = null,
+      desde = null,
+      hasta = null,
+    }: FiltroComprobantes = {},
+  ) {
     const { rows } = await sql<Resumen>`
       SELECT ${RESUMEN} FROM app.comprobante c ${ENLACES}
-       WHERE ${texto} = '' OR strpos(lower(${numero('c')}), lower(${texto})) > 0
+       WHERE (${texto} = '' OR strpos(lower(${numero('c')}), lower(${texto})) > 0
           OR strpos(lower(unaccent(coalesce(c.cliente_nombre, ''))), lower(unaccent(${texto}))) > 0
-          OR c.cliente_doc = ${texto}
-       ORDER BY c.emitido_en DESC, c.numero DESC LIMIT 50`.execute(this.base.tx);
+          OR c.cliente_doc = ${texto})
+         AND (${tipo}::text IS NULL OR c.tipo::text = ${tipo})
+         AND (${desde}::date IS NULL OR c.fecha_negocio >= ${desde}::date)
+         AND (${hasta}::date IS NULL OR c.fecha_negocio <= ${hasta}::date)
+         AND (${medio}::text IS NULL OR EXISTS (
+               SELECT 1 FROM app.pago p WHERE p.comprobante_id = c.id AND p.medio::text = ${medio}))
+         AND (${estado}::text IS NULL OR c.estado_sunat::text = ${estado}
+              OR (${estado} = 'anulado' AND n.id IS NOT NULL))
+       ORDER BY c.emitido_en DESC, c.numero DESC LIMIT ${MAXIMO + 1}`.execute(this.base.tx);
     const { rows: hoy } = await sql<{ ventas: number; anuladas: number; neto: string }>`
       SELECT (count(*) FILTER (WHERE tipo <> '07'))::int AS ventas,
              (count(*) FILTER (WHERE tipo = '07'))::int AS anuladas,
              coalesce(sum(CASE WHEN tipo = '07' THEN -total ELSE total END), 0)::numeric(12,2)::text AS neto
         FROM app.comprobante WHERE fecha_negocio = app.hoy_lima()`.execute(this.base.tx);
-    return { comprobantes: rows, hoy: hoy[0]! };
+    return {
+      comprobantes: rows.slice(0, MAXIMO),
+      hayMas: rows.length > MAXIMO,
+      hoy: hoy[0]!,
+    };
   }
 
   async obtener(id: string): Promise<Comprobante> {

@@ -14,9 +14,11 @@ import { esUuid } from '../plataforma/uuid.js';
 import { Conteo, type LoteContado } from './conteo.js';
 import { Ingreso } from './ingreso.js';
 import { Kardex } from './kardex.js';
-import { Lotes } from './lotes.js';
+import { Lotes, ORDENES, PLAZOS, type Vence } from './lotes.js';
 import { Salidas, type LoteQueSale } from './salidas.js';
 import { Traslados } from './traslados.js';
+
+const VENCE = [...Object.keys(PLAZOS), 'por_vencer', 'vigentes'] as Vence[];
 
 @Controller()
 export class InventarioController {
@@ -31,8 +33,13 @@ export class InventarioController {
 
   @Get('lotes')
   @Exige('ver_inventario')
-  listar(@Query('buscar') texto: unknown) {
-    return this.lotes.listar(limpiar(texto, 100));
+  listar(@Query() consulta: unknown) {
+    const { buscar, vence, orden } = campos(consulta);
+    return this.lotes.listar(
+      limpiar(buscar, 100),
+      VENCE.find((posible) => posible === vence),
+      (Object.keys(ORDENES) as (keyof typeof ORDENES)[]).find((posible) => posible === orden),
+    );
   }
 
   @Get('inventario/resumen')

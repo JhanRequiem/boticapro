@@ -173,8 +173,9 @@ Facturas y letras por proveedor con vencimiento; cada pago se registra contra su
 
 ### RN-CUM-01 · Productos prohibidos
 Un producto marcado como prohibido (RM 734-2025/MINSA u otra norma vigente) no se vende ni se da de alta. La lista vive en el catálogo maestro como **dato**, no en el código: cambia cuando cambia la norma.
-- **Garantía:** BD (`validar_alta_producto`, `aplicar_movimiento`), API.
-- **Criterios:** CA-08 · BD T14.
+Lo que la botica registra a mano se compara con el maestro por nombre y principio activo: si coincide con un prohibido o un controlado, no entra.
+- **Garantía:** BD (`validar_alta_producto`, `producto_alta`, `aplicar_movimiento`), API.
+- **Criterios:** CA-08, CA-39, CA-40 · BD T14.
 
 ### RN-CUM-02 · Semáforo del 30 % de genéricos
 Por cada principio activo **del listado oficial de medicamentos esenciales genéricos en DCI** del que la sede ofrece versión de marca: cobertura = unidades de genérico / unidades totales (lotes vigentes de la sede). Si es menor que 30 %, faltan = ⌈(0,30 × marca − 0,70 × genérico) / 0,70⌉ unidades de genérico. La corrección es **comprar genérico**, no bajar la marca.

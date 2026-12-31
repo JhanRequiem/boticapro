@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
+import { PROHIBIDO } from '../catalogo/catalogo.js';
 import { Libro } from '../dispensacion/libro.js';
 import { leerTrimestre } from '../dispensacion/dispensacion.module.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
@@ -63,7 +64,7 @@ export class Expediente {
                          'stock', (SELECT coalesce(sum(l.stock), 0) FROM app.lote l
                                     WHERE l.producto_id = p.id AND l.sede_id = app.sede_actual())) ORDER BY p.nombre)
                          FROM app.producto p LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
-                        WHERE p.prohibido OR m.prohibido), '[]') AS "enCatalogo",
+                        WHERE ${PROHIBIDO}), '[]') AS "enCatalogo",
              (SELECT count(*)::int FROM catalogo.producto_maestro WHERE prohibido) AS "enListaNacional",
              (SELECT max(numero) FROM catalogo.version) AS version`.execute(this.base.tx);
     return rows[0]!;

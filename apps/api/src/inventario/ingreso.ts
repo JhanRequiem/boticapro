@@ -1,7 +1,7 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { fechaNegocio } from '@boticapro/dominio';
 import { sql } from 'kysely';
-import { prohibido } from '../catalogo/catalogo.js';
+import { MOTIVO_PROHIBICION, PROHIBIDO, prohibido } from '../catalogo/catalogo.js';
 import { BaseDatos } from '../plataforma/base-datos.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
 import { datosInvalidos, leerCantidad, leerDia, leerTexto } from '../plataforma/leer.js';
@@ -135,7 +135,7 @@ export class Ingreso {
   private async revisarProducto(id: unknown): Promise<string> {
     if (!esUuid(id)) throw datosInvalidos('Elige el producto');
     const { rows } = await sql<{ prohibido: boolean; motivo: string | null }>`
-      SELECT p.prohibido OR coalesce(m.prohibido, false) AS prohibido, m.motivo_prohibicion AS motivo
+      SELECT ${PROHIBIDO} AS prohibido, ${MOTIVO_PROHIBICION} AS motivo
         FROM app.producto p LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
        WHERE p.id = ${id}`.execute(this.base.tx);
     if (!rows[0]) throw datosInvalidos('Ese producto no está en tu catálogo');

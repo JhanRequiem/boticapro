@@ -1,4 +1,16 @@
-import { Aviso, Etiqueta, Indicadores, Tabla, Titulo, useDatos, type Tono } from '@boticapro/ui';
+import {
+  Aviso,
+  Etiqueta,
+  Indicadores,
+  Tabla,
+  Titulo,
+  useDatos,
+  type Tono,
+  coincide,
+  Elegir,
+  Filtros,
+  useFiltros,
+} from '@boticapro/ui';
 import { useRef, useState } from 'react';
 import { esCodigo, pedir } from '../api';
 import { Falla } from '../Campo';
@@ -62,6 +74,23 @@ export function Compras() {
   const abiertas = ordenes.datos?.ordenes.filter(
     (o) => o.estado === 'enviada' || o.estado === 'parcial',
   );
+  const { filtros, poner, limpiar, hay } = useFiltros({
+    buscar: '',
+    proveedor: '',
+    estado: '',
+  });
+  const visibles = ordenes.datos?.ordenes.filter(
+    (o) =>
+      (!filtros.proveedor || o.proveedorId === filtros.proveedor) &&
+      (!filtros.estado || o.estado === filtros.estado) &&
+      coincide(filtros.buscar, o.numero, o.proveedor),
+  );
+  const nombreElegido = lista?.proveedores.find((p) => p.id === filtros.proveedor)?.razonSocial;
+  const recibidas = recepciones.datos?.recepciones.filter(
+    (r) =>
+      (!nombreElegido || r.proveedor === nombreElegido) &&
+      coincide(filtros.buscar, r.documento, r.proveedor, r.orden),
+  );
   const cerrar = () => setVentana(undefined);
   const listo = (texto: string) => {
     cerrar();
@@ -122,26 +151,65 @@ export function Compras() {
       <Falla mensaje={mensaje ?? ordenes.falla ?? recepciones.falla} />
       <Indicadores
         de={[
-          { nombre: 'Órdenes por recibir', valor: abiertas?.length },
+          {
+            nombre: 'Órdenes por recibir',
+            valor: abiertas?.length,
+            nota: 'La droguería aún no entrega',
+            icono: 'proveedores',
+          },
           {
             nombre: 'Comprometido',
             valor:
               abiertas &&
               soles(aTexto(abiertas.reduce((suma, o) => suma + centimos(o.costoTotal)!, 0))),
-            nota: 'En órdenes abiertas',
+            nota: 'Lo que costarán esas órdenes',
+            icono: 'dinero',
           },
           {
             nombre: 'Facturas por revisar',
             valor: recepciones.datos?.recepciones.filter((r) => r.enRevision > 0).length,
             nota: 'Esa mercadería aún no entró',
+            icono: 'alerta',
+            tono: recepciones.datos?.recepciones.some((r) => r.enRevision > 0)
+              ? 'aviso'
+              : undefined,
           },
         ]}
       />
+      <Filtros
+        etiqueta="Número de orden, factura o proveedor"
+        ejemplo="Ej. OC-00012"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[visibles?.length, 'orden', 'órdenes']}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Proveedor"
+          vacia="Todos"
+          value={filtros.proveedor}
+          alCambiar={(proveedor) => poner({ proveedor })}
+          opciones={(lista?.proveedores ?? []).map((p) => ({
+            valor: p.id,
+            nombre: p.razonSocial,
+          }))}
+        />
+        <Elegir
+          etiqueta="Estado de la orden"
+          vacia="Todos"
+          value={filtros.estado}
+          alCambiar={(estado) => poner({ estado })}
+          opciones={Object.entries(ESTADOS_ORDEN).map(([valor, [nombre]]) => ({ valor, nombre }))}
+        />
+      </Filtros>
       <Tabla
         titulo="Órdenes de compra"
-        filas={ordenes.datos?.ordenes}
+        filas={visibles}
         clave={(o) => o.id}
-        vacio="Todavía no hay órdenes."
+        vacio={
+          hay ? 'Ninguna orden coincide. Cambia o limpia los filtros.' : 'Todavía no hay órdenes.'
+        }
         columnas={[
           { titulo: 'Orden', celda: (o) => <b>{o.numero}</b> },
           { titulo: 'Proveedor', celda: (o) => o.proveedor },
@@ -181,9 +249,14 @@ export function Compras() {
       />
       <Tabla
         titulo="Recepciones"
-        filas={recepciones.datos?.recepciones}
+        tono={(r) => (r.enRevision > 0 ? 'aviso' : undefined)}
+        filas={recibidas}
         clave={(r) => r.id}
-        vacio="Todavía no se recibió mercadería."
+        vacio={
+          hay
+            ? 'Ninguna recepción coincide. Cambia o limpia los filtros.'
+            : 'Todavía no se recibió mercadería.'
+        }
         columnas={[
           {
             titulo: 'Factura o guía',

@@ -15,12 +15,33 @@ export interface Lote {
   estado: 'vencido' | 'por_vencer' | 'vigente';
 }
 
+/** Con qué se acorta la lista. `desde` y `hasta` son los días que le quedan al lote. */
+export const PLAZOS = {
+  vencidos: [null, -1],
+  dias30: [0, 30],
+  dias90: [31, 90],
+  dias180: [91, 180],
+  mas180: [181, null],
+} as const;
+export type Vence = keyof typeof PLAZOS | 'por_vencer' | 'vigentes';
+export const ORDENES = {
+  vence: sql`l.vencimiento, p.nombre, l.id`,
+  producto: sql`p.nombre, l.vencimiento, l.id`,
+  menos_stock: sql`l.stock, p.nombre, l.id`,
+  mas_stock: sql`l.stock DESC, p.nombre, l.id`,
+};
+
 @Injectable()
 export class Lotes {
   constructor(@Inject(BaseDatos) private readonly base: BaseDatos) {}
 
-  /** Los lotes con stock de la sede, del que vence primero al último. Busca por producto o por lote. */
-  async listar(texto: string): Promise<{ lotes: Lote[]; hayMas: boolean }> {
+  /** Los lotes con stock de la sede; si no se pide otro orden, primero el que vence antes. */
+  async listar(
+    texto: string,
+    vence?: Vence,
+    orden: keyof typeof ORDENES = 'vence',
+  ): Promise<{ lotes: Lote[]; hayMas: boolean }> {
+    const [desde, hasta] = PLAZOS[vence as keyof typeof PLAZOS] ?? [null, null];
     const { rows } = await sql<Lote>`
       SELECT l.id, p.id AS "productoId", p.nombre AS producto, l.numero AS lote, l.vencimiento::text,
              l.vencimiento - app.hoy_lima() AS dias, l.stock,
@@ -33,7 +54,13 @@ export class Lotes {
         JOIN app.sede s ON s.id = l.sede_id
        WHERE l.stock > 0
          AND strpos(lower(unaccent(p.nombre || ' ' || l.numero)), lower(unaccent(${texto}))) > 0
-       ORDER BY l.vencimiento, p.nombre, l.id LIMIT 201`.execute(this.base.tx);
+         AND (${desde}::int IS NULL OR l.vencimiento - app.hoy_lima() >= ${desde})
+         AND (${hasta}::int IS NULL OR l.vencimiento - app.hoy_lima() <= ${hasta})
+         AND CASE ${vence ?? null}::text
+               WHEN 'por_vencer' THEN l.vencimiento - app.hoy_lima() BETWEEN 0 AND s.umbral_vencimiento_dias
+               WHEN 'vigentes' THEN l.vencimiento - app.hoy_lima() > s.umbral_vencimiento_dias
+               ELSE true END
+       ORDER BY ${ORDENES[orden]} LIMIT 201`.execute(this.base.tx);
     return { lotes: rows.slice(0, 200), hayMas: rows.length > 200 };
   }
 

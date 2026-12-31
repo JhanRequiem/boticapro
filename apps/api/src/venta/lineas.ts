@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { aMonto, calcularIgv, decimal, fechaNegocio, type AfectacionIgv } from '@boticapro/dominio';
 import { sql, type Transaction } from 'kysely';
-import { prohibido } from '../catalogo/catalogo.js';
+import { MOTIVO_PROHIBICION, PROHIBIDO, prohibido } from '../catalogo/catalogo.js';
 import type { Esquema } from '../plataforma/base-datos.js';
 import { cuerpoDeError } from '../plataforma/error-http.js';
 import {
@@ -92,8 +92,8 @@ export async function prepararLineas(
     SELECT pr.id, p.id AS "productoId", p.nombre AS producto,
            p.nombre || ' · ' || pr.nombre AS descripcion, pr.factor, pr.precio::text,
            coalesce(m.afectacion_igv, 'gravado') AS "afectacionIgv",
-           coalesce(m.condicion_venta, 'sin_receta') AS "condicionVenta",
-           p.prohibido OR coalesce(m.prohibido, false) AS prohibido, m.motivo_prohibicion AS motivo,
+           coalesce(m.condicion_venta, p.condicion_venta, 'sin_receta') AS "condicionVenta",
+           ${PROHIBIDO} AS prohibido, ${MOTIVO_PROHIBICION} AS motivo,
            m.tipo_fiscalizado AS libro,
            p.activo AND pr.activa AS vendible
       FROM app.presentacion pr

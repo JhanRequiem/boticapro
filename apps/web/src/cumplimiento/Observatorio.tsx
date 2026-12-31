@@ -1,4 +1,15 @@
-import { Aviso, Elegir, Etiqueta, Indicadores, Tabla, Titulo, useDatos } from '@boticapro/ui';
+import {
+  Aviso,
+  Elegir,
+  Etiqueta,
+  Indicadores,
+  Tabla,
+  Titulo,
+  useDatos,
+  coincide,
+  Filtros,
+  useFiltros,
+} from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
 import { pedir } from '../api';
 import { Campo, Falla } from '../Campo';
@@ -58,6 +69,12 @@ export function Observatorio() {
     );
     descargar(archivo, contenido);
   };
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', codigo: '' });
+  const visibles = datos?.productos.filter(
+    (p) =>
+      (!filtros.codigo || !!p.codigo === (filtros.codigo === 'si')) &&
+      coincide(filtros.buscar, p.nombre, p.principioActivo, p.codigo),
+  );
   const generar = () =>
     void ejecutar(async () => {
       const reporte = await pedir<Reporte>('POST', 'observatorio/reportes', { periodo });
@@ -82,13 +99,32 @@ export function Observatorio() {
       {datos && (
         <Indicadores
           de={[
-            { nombre: 'Medicamentos a reportar', valor: datos.productos.length },
-            { nombre: 'Con código', valor: datos.productos.length - sin, tono: 'bien' },
+            {
+              nombre: 'Medicamentos a reportar',
+              valor: datos.productos.length,
+              nota: 'De tu catálogo',
+              icono: 'observatorio',
+            },
+            {
+              nombre: 'Con código',
+              valor: datos.productos.length - sin,
+              nota: 'Entran al archivo',
+              icono: 'listo',
+              tono: 'bien',
+            },
             {
               nombre: 'Falta código',
               valor: sin,
               tono: sin ? 'aviso' : undefined,
               nota: 'No entran al archivo',
+              icono: 'alerta',
+              ver: sin
+                ? {
+                    texto: 'Ver cuáles son',
+                    activo: filtros.codigo === 'no',
+                    alPulsar: () => poner({ codigo: filtros.codigo === 'no' ? '' : 'no' }),
+                  }
+                : undefined,
             },
           ]}
         />
@@ -99,11 +135,38 @@ export function Observatorio() {
           Generar archivo
         </button>
       </div>
+      <div className="separado">
+        <Filtros
+          etiqueta="Producto, principio activo o código"
+          ejemplo="Ej. omeprazol"
+          texto={filtros.buscar}
+          alBuscar={(buscar) => poner({ buscar })}
+          hallados={[visibles?.length, 'medicamento', 'medicamentos']}
+          hay={hay}
+          alLimpiar={limpiar}
+        >
+          <Elegir
+            etiqueta="Código"
+            vacia="Todos"
+            value={filtros.codigo}
+            alCambiar={(codigo) => poner({ codigo })}
+            opciones={[
+              { valor: 'no', nombre: 'Falta código' },
+              { valor: 'si', nombre: 'Con código' },
+            ]}
+          />
+        </Filtros>
+      </div>
       <Tabla
         titulo="Códigos"
-        filas={datos?.productos}
+        tono={(p) => (p.codigo ? undefined : 'aviso')}
+        filas={visibles}
         clave={(p) => p.id}
-        vacio="Todavía no tienes medicamentos en tu catálogo."
+        vacio={
+          hay
+            ? 'Ningún medicamento coincide. Cambia o limpia los filtros.'
+            : 'Todavía no tienes medicamentos en tu catálogo.'
+        }
         columnas={[
           {
             titulo: 'Producto',

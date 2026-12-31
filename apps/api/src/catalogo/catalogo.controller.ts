@@ -11,9 +11,10 @@ import {
   Query,
 } from '@nestjs/common';
 import { decimal } from '@boticapro/dominio';
+import { leerOpcional } from '../plataforma/leer.js';
 import { Exige } from '../plataforma/permisos.js';
 import { esUuid } from '../plataforma/uuid.js';
-import { Catalogo, type DatosPresentacion } from './catalogo.js';
+import { Catalogo, type DatosPresentacion, type FiltroProductos } from './catalogo.js';
 
 const MAXIMO_ENTERO = 2_147_483_647; // `integer` de PostgreSQL
 
@@ -28,8 +29,13 @@ export class CatalogoController {
   }
 
   @Get('productos')
-  buscar(@Query('buscar') texto: unknown) {
-    return this.catalogo.buscar(leerBusqueda(texto));
+  buscar(@Query() consulta: unknown) {
+    const { buscar, condicion, tipo, estado } = campos(consulta);
+    return this.catalogo.buscar(leerBusqueda(buscar), {
+      condicion: CONDICIONES.find((posible) => posible === condicion),
+      tipo: TIPOS.find((posible) => posible === tipo),
+      inactivos: estado === 'inactivos',
+    });
   }
 
   @Get('productos/:id')
@@ -40,12 +46,29 @@ export class CatalogoController {
   @Post('productos')
   @Exige('editar_inventario')
   darDeAlta(@Body() cuerpo: unknown) {
-    const { productoMaestroId, nombre, presentaciones } = campos(cuerpo);
-    if (!esUuid(productoMaestroId)) {
-      throw new BadRequestException('Elige el producto del catálogo maestro');
+    const { productoMaestroId, nombre, propio, presentaciones } = campos(cuerpo);
+    if (!esUuid(productoMaestroId) && !propio) {
+      throw new BadRequestException('Elige el producto del catálogo maestro o regístralo a mano');
     }
     if (!Array.isArray(presentaciones) || presentaciones.length === 0) {
       throw new BadRequestException('Agrega al menos una presentación');
+    }
+    if (!esUuid(productoMaestroId)) {
+      const d = campos(propio);
+      if (d.condicionVenta !== 'sin_receta' && d.condicionVenta !== 'receta') {
+        throw new BadRequestException('Indica si se vende con receta o sin receta');
+      }
+      return this.catalogo.registrarPropio(
+        {
+          nombre: leerNombre(d.nombre),
+          principioActivo: leerOpcional(d.principioActivo, 'Revisa el principio activo'),
+          concentracion: leerOpcional(d.concentracion, 'Revisa la concentración', 100),
+          laboratorio: leerOpcional(d.laboratorio, 'Revisa el laboratorio'),
+          registroSanitario: leerOpcional(d.registroSanitario, 'Revisa el registro sanitario', 50),
+          condicionVenta: d.condicionVenta,
+        },
+        presentaciones.map(leerPresentacion),
+      );
     }
     return this.catalogo.darDeAlta(
       productoMaestroId,
@@ -89,6 +112,13 @@ export class CatalogoController {
     );
   }
 }
+
+const CONDICIONES: NonNullable<FiltroProductos['condicion']>[] = [
+  'sin_receta',
+  'receta',
+  'receta_especial',
+];
+const TIPOS: NonNullable<FiltroProductos['tipo']>[] = ['generico', 'marca', 'propio'];
 
 const campos = (cuerpo: unknown) => (cuerpo ?? {}) as Record<string, unknown>;
 

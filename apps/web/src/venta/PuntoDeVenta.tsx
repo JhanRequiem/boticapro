@@ -1,3 +1,4 @@
+import { Titulo } from '@boticapro/ui';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { esCodigo, mensajeDe } from '../api';
 import { AbrirTurno } from '../caja/AbrirTurno';
@@ -189,7 +190,7 @@ export function Venta({ rol, sedeId, venta }: Props) {
   if (!abierta) {
     return (
       <>
-        <h1>Venta</h1>
+        <Titulo detalle="Para vender, primero abre tu turno de caja.">Venta</Titulo>
         <AbrirTurno alAbrir={() => setAbierta(true)} />
       </>
     );
@@ -198,36 +199,38 @@ export function Venta({ rol, sedeId, venta }: Props) {
   return (
     <div className="mostrador">
       <section aria-label="Buscar productos">
-        <h1>Venta</h1>
-        <div className="campo">
-          <label htmlFor="buscar">Nombre, principio activo, laboratorio o código de barras</label>
-          <input
-            id="buscar"
-            ref={campo}
-            type="search"
-            role="combobox"
-            aria-expanded={opciones.length > 0}
-            aria-controls="resultados"
-            aria-activedescendant={opciones[marcada] && `opcion-${marcada}`}
-            autoComplete="off"
-            autoFocus
-            value={texto}
-            onChange={(e) => {
-              setTexto(e.target.value);
-              setFalla(undefined);
-            }}
-            onKeyDown={alTeclear}
-          />
-          <small className="tenue teclas">
-            <kbd>↑</kbd> <kbd>↓</kbd> elige · <kbd>Enter</kbd> agrega · <kbd>F2</kbd> cobra ·{' '}
-            <kbd>F3</kbd> busca
-            {puedeVerInventario(rol) && (
-              <>
-                {' '}
-                · <kbd>F4</kbd> inventario
-              </>
-            )}
-          </small>
+        <Titulo detalle="Busca el producto, agrégalo y cobra.">Venta</Titulo>
+        <div className="tarjeta ancha">
+          <div className="campo">
+            <label htmlFor="buscar">Nombre, principio activo, laboratorio o código de barras</label>
+            <input
+              id="buscar"
+              ref={campo}
+              type="search"
+              role="combobox"
+              aria-expanded={opciones.length > 0}
+              aria-controls="resultados"
+              aria-activedescendant={opciones[marcada] && `opcion-${marcada}`}
+              autoComplete="off"
+              autoFocus
+              value={texto}
+              onChange={(e) => {
+                setTexto(e.target.value);
+                setFalla(undefined);
+              }}
+              onKeyDown={alTeclear}
+            />
+            <small className="tenue teclas">
+              <kbd>↑</kbd> <kbd>↓</kbd> elige · <kbd>Enter</kbd> agrega · <kbd>F2</kbd> cobra ·{' '}
+              <kbd>F3</kbd> busca
+              {puedeVerInventario(rol) && (
+                <>
+                  {' '}
+                  · <kbd>F4</kbd> inventario
+                </>
+              )}
+            </small>
+          </div>
         </div>
         <Falla mensaje={falla} />
         {aviso && (

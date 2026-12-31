@@ -12,7 +12,7 @@ Cada módulo corresponde a una vista del prototipo (`prototipo/index.html`, sele
 | Caja | `caja` | Apertura con monto inicial, cierre a ciegas por medio de pago, egresos del turno. | RN-CAJ-* | todos |
 | Inventario y lotes | `inventario` | Lotes con vencimiento y estado, filtro por vencer, kardex valorizado por sede, ingreso manual, conteo cíclico por lote, canje, gráficos. | RN-INV-* | todos |
 | Controlados | `controlados` | Libro de control por sede, dispensaciones, balance trimestral. Datos enmascarados sin permiso. | RN-DIS-02/03 | Cumplimiento, Cadena |
-| Productos | (sin vista) | Alta desde el catálogo maestro, presentaciones, precios y punto de reposición por sede. | RN-CUM-01 | todos |
+| Productos | (sin vista) | Alta desde el catálogo maestro o a mano, con su primer lote opcional; filtros, presentaciones, precios y punto de reposición por sede. | RN-CUM-01 | todos |
 | Encargos | `encargos` | Pendiente → llegó → avisar → entregado. | RN-COM-01 | todos |
 | Traslados | `traslados` | Envío de lotes a otra sede con su guía interna, y recepción en el destino. | RN-INV-10 | Cadena |
 | Clientes | `clientes` | Ficha, crédito, tratamiento continuo (enmascarado), consentimiento, línea y abonos. | RN-CLI-* | todos |

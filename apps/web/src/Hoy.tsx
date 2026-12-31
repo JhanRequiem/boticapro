@@ -67,17 +67,20 @@ export function Hoy({
           de={[
             {
               nombre: 'Venta de hoy',
+              icono: 'dinero',
               valor: soles(hoy.venta),
               nota: `${hoy.comprobantes} ${hoy.comprobantes === 1 ? 'comprobante' : 'comprobantes'}`,
             },
             {
               nombre: 'Margen de hoy',
+              icono: 'panel',
               valor: hoy.margen && soles(hoy.margen),
               nota: 'Venta sin IGV menos el costo de cada lote',
               tono: 'bien',
             },
             {
               nombre: 'Ticket promedio',
+              icono: 'comprobantes',
               valor: soles(hoy.ticketPromedio),
               nota: 'De las ventas de hoy',
             },

@@ -1,4 +1,14 @@
-import { Etiqueta, Indicadores, Tabla, Titulo, useDatos } from '@boticapro/ui';
+import {
+  Etiqueta,
+  Indicadores,
+  Tabla,
+  Titulo,
+  useDatos,
+  coincide,
+  Elegir,
+  Filtros,
+  useFiltros,
+} from '@boticapro/ui';
 import { Falla } from '../Campo';
 
 export interface Cobertura {
@@ -16,6 +26,12 @@ export const porciento = (cobertura: string) =>
 export function Genericos({ alPedir }: { alPedir: () => void }) {
   const { datos, falla } = useDatos<{ principios: Cobertura[] }>('genericos');
   const lista = datos?.principios;
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', cumple: '' });
+  const visibles = lista?.filter(
+    (p) =>
+      (!filtros.cumple || (p.faltan === 0) === (filtros.cumple === 'si')) &&
+      coincide(filtros.buscar, p.principioActivo),
+  );
   const cumplen = lista?.filter((p) => p.faltan === 0).length ?? 0;
   return (
     <>
@@ -39,24 +55,55 @@ export function Genericos({ alPedir }: { alPedir: () => void }) {
               nombre: 'Principios activos evaluados',
               valor: lista.length,
               nota: 'Los que ofreces en marca',
+              icono: 'genericos',
             },
             {
               nombre: 'Cumplen el 30 %',
               valor: cumplen,
               tono: cumplen === lista.length ? 'bien' : undefined,
+              nota: 'Tienen genérico suficiente',
+              icono: 'listo',
             },
             {
               nombre: 'No cumplen',
               valor: lista.length - cumplen,
               tono: cumplen < lista.length ? 'mal' : 'bien',
+              nota: 'Hay que comprar genérico',
+              icono: 'alerta',
             },
           ]}
         />
       )}
+      <Filtros
+        etiqueta="Principio activo"
+        ejemplo="Ej. amoxicilina"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[visibles?.length, 'principio activo', 'principios activos']}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Estado"
+          vacia="Todos"
+          value={filtros.cumple}
+          alCambiar={(cumple) => poner({ cumple })}
+          opciones={[
+            { valor: 'no', nombre: 'No cumplen' },
+            { valor: 'si', nombre: 'Cumplen' },
+          ]}
+        />
+      </Filtros>
       <Tabla
-        filas={lista}
+        titulo="Cobertura por principio activo"
+        tono={(p) => (p.faltan ? 'mal' : undefined)}
+        filas={visibles}
         clave={(p) => p.principioActivo}
-        vacio="No ofreces en marca ningún principio activo del listado: no hay nada que cubrir."
+        vacio={
+          hay
+            ? 'Ningún principio activo coincide. Cambia o limpia los filtros.'
+            : 'No ofreces en marca ningún principio activo del listado: no hay nada que cubrir.'
+        }
         columnas={[
           { titulo: 'Principio activo', celda: (p) => <b>{p.principioActivo}</b> },
           { titulo: 'Marca', numero: true, celda: (p) => p.marca },
