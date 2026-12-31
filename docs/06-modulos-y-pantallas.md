@@ -40,4 +40,5 @@ Ver [`11-sitio-publico-y-crm-comercial.md`](11-sitio-publico-y-crm-comercial.md)
 - Cabecera con sede activa y usuario; banda roja de **sesión de soporte** cuando aplica.
 - Columnas de costo ocultas sin permiso: **en producción no llegan del servidor**.
 - Paleta: azul profundo `#0b3a72` / `#071f3d`, turquesa `#10a2a2`; estados ok `#128a5a`, aviso `#b7791f`, error `#c0392b`. Tipografía Plus Jakarta Sans. Radios 12 px.
+- Modo oscuro: botón de luna o sol en la cabecera de la botica y de la consola. Se recuerda en ese navegador, no en la cuenta. Tickets, documentos e impresiones salen siempre claros. Los colores se toman de `packages/ui/src/tokens.css`: un color escrito a mano no cambia de modo.
 - Accesible con teclado; `prefers-reduced-motion` respetado.

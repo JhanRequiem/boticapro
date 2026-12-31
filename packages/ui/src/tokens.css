@@ -1,5 +1,9 @@
 /* Tokens tomados de prototipo/index.html, que es la especificación visual. */
-:root {
+/* La hoja y el ticket son papel: siguen claros en modo oscuro. */
+:root,
+.hoja,
+.ticket {
+  color-scheme: light;
   --navy: #0b3a72;
   --navy-900: #071f3d;
   --teal: #10a2a2;
@@ -16,9 +20,67 @@
   --warn-bg: #fdf3e2;
   --bad: #c0392b;
   --bad-bg: #fdeceb;
+  /* Texto y borde sobre los fondos de estado. */
+  --ok-ink: #0c6240;
+  --ok-line: #bfe5d3;
+  --warn-ink: #7a4f06;
+  --warn-line: #f0dcb6;
+  --bad-ink: #96271a;
+  --bad-line: #f5cdc9;
+  --teal-ink: #0a7878;
+  /* El azul como texto y como relleno: en oscuro no pueden ser el mismo. */
+  --titulo: var(--navy);
+  --marca: var(--navy);
+  --campo: #fff;
+  --line-campo: #c3cfdd;
+  --line-azul: #cfe0ee;
+  --franja: #e4eef7;
+  --suave: #eff4f9;
+  --azul-bg: #eef5fc;
+  --hover: #f2fbfb;
+  --fila-par: #f9fbfd;
+  --fila-mal: #fdf2f1;
+  --fila-aviso: #fff9ef;
   --r: 12px;
   --shadow: 0 1px 2px rgba(7, 31, 61, 0.06), 0 6px 18px rgba(7, 31, 61, 0.07);
   --font:
     'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
     'Segoe UI', Roboto, sans-serif;
+}
+
+/* Solo en pantalla: lo que se imprime sale siempre claro. */
+@media screen {
+  :root[data-tema='oscuro'] {
+    color-scheme: dark;
+    --teal-600: #3fc1c1;
+    --teal-50: #12383f;
+    --ink: #e3eaf3;
+    --muted: #9db0c6;
+    --line: #2a3b52;
+    --bg: #0d1625;
+    --card: #162337;
+    --ok-bg: #123a2c;
+    --warn-bg: #3d2f12;
+    --bad-bg: #44211f;
+    --ok-ink: #7fdcb2;
+    --ok-line: #1f5a44;
+    --warn-ink: #f2c777;
+    --warn-line: #5f4a1d;
+    --bad-ink: #ffaca2;
+    --bad-line: #6b3330;
+    --teal-ink: #6fd6d6;
+    --titulo: #a9cdf5;
+    --marca: #2f6cb3;
+    --campo: #0f1a2b;
+    --line-campo: #445975;
+    --line-azul: #2c4460;
+    --franja: #1d314b;
+    --suave: #1b2b42;
+    --azul-bg: #1a3150;
+    --hover: #17323f;
+    --fila-par: #19283e;
+    --fila-mal: #351f27;
+    --fila-aviso: #322a1c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
 }

@@ -15,7 +15,8 @@ export const Portada = ({ children }: { children: ReactNode }) => (
     </aside>
     <main className="portada-paso">
       <div className="portada-caja">
-        <img className="portada-logo" src={logo} alt="" />
+        <img className="portada-logo para-claro" src={logo} alt="" />
+        <img className="portada-logo para-oscuro" src={logoBlanco} alt="" />
         {children}
       </div>
     </main>

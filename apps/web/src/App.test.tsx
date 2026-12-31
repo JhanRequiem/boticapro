@@ -50,6 +50,16 @@ describe('ingresar', () => {
     ]);
   });
 
+  it('cambia a modo oscuro, lo recuerda en el navegador y vuelve a claro', async () => {
+    conApi({ 'GET /api/sesion': [[200, EN_CENTRAL]] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar modo oscuro' }));
+    expect(document.documentElement.dataset.tema).toBe('oscuro');
+    expect(localStorage.getItem('tema')).toBe('oscuro');
+    fireEvent.click(screen.getByRole('button', { name: 'Usar modo claro' }));
+    expect(document.documentElement.dataset.tema).toBe('claro');
+    expect(localStorage.getItem('tema')).toBe('claro');
+  });
+
   it('con una sola sede entra directo, sin preguntar', async () => {
     conApi({
       'GET /api/sesion': [SIN_SESION],
