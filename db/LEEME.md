@@ -6,6 +6,7 @@
 | `migraciones/` | Cambios de la base, numerados y aplicados en orden. `0001_esquema_base.sql` es una copia exacta de `schema.sql`; cada cambio nuevo va en su propio archivo (`0002_…sql`). |
 | `datos_de_prueba.sql` | Juego de datos **difícil**: cada caso rompe algo (ver su encabezado). Fechas relativas a hoy en Lima. |
 | `datos_de_demostracion.sql` | Se suma al anterior solo en `pnpm demo`: más catálogo nacional, proveedores y tres meses de compras, ventas y temperatura, para que las pantallas y los reportes no salgan vacíos. Las pruebas no lo cargan. |
+| `ejemplo/cargar.sh` | Llena de datos inventados una botica que ya existe en un servidor: copia de la base, migraciones 0010 en adelante y `ejemplo/datos.sql`, en una transacción. Las migraciones desde la 0010 deben poder repetirse. |
 | `pruebas_garantias.sql` | 28 pruebas que verifican que la base, sola, no deja romper las reglas. |
 
 ## Correr
