@@ -167,7 +167,7 @@ select {
   color: #b9cde3;
 }
 .portada-marca img {
-  width: 190px;
+  width: 220px;
 }
 .portada-marca .lema {
   max-width: 12em;
@@ -208,7 +208,7 @@ select {
 .portada-logo {
   display: none;
   width: 190px;
-  margin: 0 0 28px -8px;
+  margin: 0 0 28px;
 }
 .opciones {
   display: grid;
