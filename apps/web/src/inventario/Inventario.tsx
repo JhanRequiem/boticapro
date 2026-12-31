@@ -6,6 +6,7 @@ import {
   Filtros,
   Indicadores,
   Seccion,
+  Sello,
   Tabla,
   Titulo,
   useDatos,
@@ -44,6 +45,8 @@ export interface Lote {
   dias: number;
   stock: number;
   costoUnitario?: string;
+  valorizado?: string;
+  principioActivo?: string | null;
   estado: 'vencido' | 'por_vencer' | 'vigente';
 }
 
@@ -200,8 +203,19 @@ export function Inventario({ rol }: { rol: string }) {
             : 'Todavía no hay mercadería. Pulsa «Registrar ingreso» para cargar el primer lote.'
         }
         columnas={[
-          { titulo: 'Producto', celda: (l) => <b>{l.producto}</b> },
-          { titulo: 'Lote', celda: (l) => l.lote },
+          {
+            titulo: 'Producto',
+            celda: (l) => (
+              <div className="con-sello">
+                <Sello nombre={l.producto} grupo={l.principioActivo} />
+                <div>
+                  <b>{l.producto}</b>
+                  {l.principioActivo && <small className="tenue">{l.principioActivo}</small>}
+                </div>
+              </div>
+            ),
+          },
+          { titulo: 'Lote', celda: (l) => <span className="junto">{l.lote}</span> },
           {
             titulo: 'Vence',
             celda: (l) => (
@@ -216,6 +230,11 @@ export function Inventario({ rol }: { rol: string }) {
             titulo: 'Costo por unidad',
             numero: true,
             celda: (l) => costo(l.costoUnitario!),
+          },
+          conCosto && {
+            titulo: 'Valorizado',
+            numero: true,
+            celda: (l) => l.valorizado && soles(l.valorizado),
           },
           {
             titulo: 'Estado',

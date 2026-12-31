@@ -14,10 +14,19 @@ interface Props {
   alCerrar: () => void;
   /** Con esto se ofrece anular. Recibe la nota de crédito ya emitida. */
   alAnular?: (nota: Comprobante) => void;
+  /** Abre directo el formulario de anular. */
+  anularYa?: boolean;
 }
 
-export function VerComprobante({ comprobante: c, titulo, vuelto, alCerrar, alAnular }: Props) {
-  const [anulando, setAnulando] = useState(false);
+export function VerComprobante({
+  comprobante: c,
+  titulo,
+  vuelto,
+  alCerrar,
+  alAnular,
+  anularYa,
+}: Props) {
+  const [anulando, setAnulando] = useState(!!anularYa);
   const [motivo, setMotivo] = useState('01');
   const [detalle, setDetalle] = useState('');
   const { ocupado, mensaje, setMensaje, ejecutar } = useAccion();
@@ -65,6 +74,7 @@ export function VerComprobante({ comprobante: c, titulo, vuelto, alCerrar, alAnu
             etiqueta="Detalle"
             placeholder="El cliente devolvió la caja cerrada"
             autoFocus
+            data-foco
             value={detalle}
             alCambiar={setDetalle}
           />

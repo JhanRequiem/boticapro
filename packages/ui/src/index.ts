@@ -21,5 +21,6 @@ export {
   Titulo,
   type Tono,
 } from './piezas';
+export { Sello } from './Sello';
 export { useAccion } from './useAccion';
 export { useDatos } from './useDatos';

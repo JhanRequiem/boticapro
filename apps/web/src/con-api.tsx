@@ -40,6 +40,10 @@ export function conApi(rutas: Record<string, Respuesta[]>) {
     const ruta = `${method} ${url}`;
     // El tablero de Inicio pide lo suyo apenas se entra: solo cuenta si la prueba lo espera.
     if (ruta === 'GET /api/inicio' && !rutas[ruta]) return new Response(JSON.stringify(DIA_VACIO));
+    // Adornos del menú y de la venta: sin ellos todo funciona igual.
+    if (ruta === 'GET /api/inicio/pendientes' && !rutas[ruta]) return new Response('{}');
+    if (ruta === 'GET /api/ventas/mostrador' && !rutas[ruta])
+      return new Response('{"frecuentes":[],"ultimos":[]}');
     pedidos.push({ ruta, cuerpo: body ? JSON.parse(body as string) : undefined });
     const respuestas = rutas[ruta];
     if (!respuestas) throw new Error(`Petición inesperada: ${ruta}`);

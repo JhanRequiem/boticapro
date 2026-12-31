@@ -5,6 +5,7 @@ import {
   Etiqueta,
   Filtros,
   Seccion,
+  Sello,
   Tabla,
   Titulo,
   useDatos,
@@ -143,14 +144,17 @@ export function Productos() {
           {
             titulo: 'Producto',
             celda: (p) => (
-              <>
-                <b>{p.nombre}</b>
-                <small className="tenue">
-                  {[p.principioActivo, p.laboratorio, p.registroSanitario]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              </>
+              <div className="con-sello">
+                <Sello nombre={p.nombre} grupo={p.principioActivo} />
+                <div>
+                  <b>{p.nombre}</b>
+                  <small className="tenue">
+                    {[p.principioActivo, p.laboratorio, p.registroSanitario]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </div>
+              </div>
             ),
           },
           {

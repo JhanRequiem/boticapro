@@ -221,4 +221,42 @@ describe('inicio', () => {
     expect(deCajero.hoy).not.toHaveProperty('margen');
     expect(deCajero.pendientes.map((p) => p.vista)).not.toContain('compras');
   });
+
+  it('trae lo último vendido y el estado del local; el cajero no ve el inventario', async () => {
+    interface Tablero {
+      mes: { venta: string };
+      ultimas: { numero: string; total: string; medios: string[] }[];
+      local: { unidades: number; valorizado?: string } | null;
+      pendientes: { vista: string; cuantos: number }[];
+    }
+    const deDT = await api.exito<Tablero>('DT', 'GET', 'inicio');
+    expect(deDT.ultimas[0]).toMatchObject({ total: '6.00', medios: ['efectivo'] });
+    expect(deDT.mes.venta).toBe('6.00');
+    expect(deDT.local!.valorizado).toMatch(/^\d+\.\d\d$/);
+    expect((await api.exito<Tablero>('QF', 'GET', 'inicio')).local).not.toHaveProperty(
+      'valorizado',
+    );
+    expect((await api.exito<Tablero>('cajero', 'GET', 'inicio')).local).toBeNull();
+
+    // El menú cuenta lo mismo que la lista.
+    const menu = await api.exito<Record<string, number>>('DT', 'GET', 'inicio/pendientes');
+    expect(menu.inicio).toBe(deDT.pendientes.length);
+    expect(menu.compras).toBe(
+      deDT.pendientes.filter((p) => p.vista === 'compras').reduce((n, p) => n + p.cuantos, 0),
+    );
+  });
+
+  it('la venta arranca con lo que más sale en esta sede, no en otra', async () => {
+    interface AlEmpezar {
+      frecuentes: { producto: string }[];
+      ultimos: { numero: string }[];
+    }
+    const central = await api.exito<AlEmpezar>('cajero', 'GET', 'ventas/mostrador');
+    expect(central.frecuentes).toHaveLength(1);
+    expect(central.ultimos[0]!.numero).toMatch(/^B001-/);
+    expect(await api.exito<AlEmpezar>('dueñoEnNorte', 'GET', 'ventas/mostrador')).toEqual({
+      frecuentes: [],
+      ultimos: [],
+    });
+  });
 });

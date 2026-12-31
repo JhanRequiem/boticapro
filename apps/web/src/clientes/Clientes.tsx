@@ -13,6 +13,7 @@ import {
   pedir,
   soles,
   Seccion,
+  Sello,
   Tabla,
   Titulo,
   useAccion,
@@ -155,12 +156,15 @@ export function Clientes({ rol }: { rol: string }) {
           {
             titulo: 'Cliente',
             celda: (c) => (
-              <>
-                <b>{c.nombre}</b>
-                <small className="tenue">
-                  {c.tipo_documento} {c.numero_documento}
-                </small>
-              </>
+              <div className="con-sello">
+                <Sello nombre={c.nombre} redondo />
+                <div>
+                  <b>{c.nombre}</b>
+                  <small className="tenue">
+                    {c.tipo_documento} {c.numero_documento}
+                  </small>
+                </div>
+              </div>
             ),
           },
           {

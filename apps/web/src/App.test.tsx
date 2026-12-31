@@ -38,7 +38,7 @@ describe('ingresar', () => {
     await ingresar();
     fireEvent.click(await screen.findByRole('button', { name: 'Sucursal Norte' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Luis' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Buen.*, Luis$/ })).toBeDefined();
     expect((screen.getByLabelText('Sede activa') as HTMLSelectElement).value).toBe('norte');
     expect(screen.getByText('Cajero')).toBeDefined();
     expect(pedidos.slice(1)).toEqual([
@@ -58,7 +58,7 @@ describe('ingresar', () => {
 
     await ingresar();
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Luis' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Buen.*, Luis$/ })).toBeDefined();
     expect(screen.getByText('Sucursal Norte')).toBeDefined();
     expect(screen.queryByLabelText('Sede activa')).toBeNull();
   });
@@ -66,7 +66,7 @@ describe('ingresar', () => {
   it('si ya tenía la sesión abierta, no vuelve a pedir la clave', async () => {
     conApi({ 'GET /api/sesion': [[200, EN_CENTRAL]] });
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Luis' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Buen.*, Luis$/ })).toBeDefined();
   });
 
   it('con la clave errada lo dice, conserva el correo y vacía la clave', async () => {
@@ -126,7 +126,7 @@ describe('ingresar', () => {
     expect(await aviso()).toContain(mensaje);
 
     await ingresar();
-    expect(await screen.findByRole('heading', { name: 'Hola, Luis' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Buen.*, Luis$/ })).toBeDefined();
   });
 
   it('puede ver la clave que escribe', async () => {
@@ -162,7 +162,7 @@ describe('ingresar', () => {
     await ingresar();
     fireEvent.click(await screen.findByRole('button', { name: /Vida Sana/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Luis' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Buen.*, Luis$/ })).toBeDefined();
     expect(pedidos.at(-1)!.cuerpo).toEqual({
       email: 'luis@sanmartin.pe',
       clave: 'Clave-de-prueba-1',
@@ -269,6 +269,6 @@ describe('la sesión se comprueba en cada petición', () => {
     expect(screen.queryByLabelText('Correo')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Luis' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: /^Buen.*, Luis$/ })).toBeDefined();
   });
 });

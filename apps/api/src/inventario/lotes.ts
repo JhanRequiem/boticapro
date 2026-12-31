@@ -12,6 +12,8 @@ export interface Lote {
   dias: number;
   stock: number;
   costoUnitario: string;
+  valorizado: string;
+  principioActivo: string | null;
   estado: 'vencido' | 'por_vencer' | 'vigente';
 }
 
@@ -46,12 +48,16 @@ export class Lotes {
       SELECT l.id, p.id AS "productoId", p.nombre AS producto, l.numero AS lote, l.vencimiento::text,
              l.vencimiento - app.hoy_lima() AS dias, l.stock,
              l.costo_unitario::text AS "costoUnitario",
+             (l.stock * l.costo_unitario)::numeric(14,2)::text AS valorizado,
+             coalesce(pa.nombre, p.principio_activo) AS "principioActivo",
              CASE WHEN l.vencimiento < app.hoy_lima() THEN 'vencido'
                   WHEN l.vencimiento - app.hoy_lima() <= s.umbral_vencimiento_dias THEN 'por_vencer'
                   ELSE 'vigente' END AS estado
         FROM app.lote l
         JOIN app.producto p ON p.id = l.producto_id
         JOIN app.sede s ON s.id = l.sede_id
+        LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id
+        LEFT JOIN catalogo.principio_activo pa ON pa.id = m.principio_activo_id
        WHERE l.stock > 0
          AND strpos(lower(unaccent(p.nombre || ' ' || l.numero)), lower(unaccent(${texto}))) > 0
          AND (${desde}::int IS NULL OR l.vencimiento - app.hoy_lima() >= ${desde})

@@ -1,8 +1,8 @@
-import { Titulo } from '@boticapro/ui';
+import { Sello, Titulo, useDatos } from '@boticapro/ui';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { esCodigo, mensajeDe } from '../api';
 import { AbrirTurno } from '../caja/AbrirTurno';
-import { consultarTurno } from '../caja/turno';
+import { consultarTurno, nombreDeMedio } from '../caja/turno';
 import { Falla } from '../Campo';
 import type { Comprobante } from '../comprobantes/comprobante';
 import { VerComprobante } from '../comprobantes/VerComprobante';
@@ -14,7 +14,14 @@ import { OfrecerGenerico } from './OfrecerGenerico';
 import { PedirReceta } from './PedirReceta';
 import { SinStock } from './SinStock';
 import { ponerCantidad, sumar, type VentaEnCurso } from './useVenta';
-import { buscar, equivalenteDe, type Equivalente, type Opcion, type Receta } from './venta';
+import {
+  buscar,
+  equivalenteDe,
+  type AlEmpezar,
+  type Equivalente,
+  type Opcion,
+  type Receta,
+} from './venta';
 
 interface Props {
   rol: string;
@@ -40,6 +47,8 @@ export function Venta({ rol, sedeId, venta }: Props) {
   const [aviso, setAviso] = useState<string>();
   const campo = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLUListElement>(null);
+  // Es una ayuda: si no llega, se busca igual.
+  const { datos: inicial, recargar } = useDatos<AlEmpezar>('ventas/mostrador');
   const ofrecidas = useRef(new Set<string>());
 
   useEffect(() => {
@@ -149,6 +158,12 @@ export function Venta({ rol, sedeId, venta }: Props) {
       }
     });
 
+  const agregarFrecuente = ({ producto, presentacionId }: AlEmpezar['frecuentes'][number]) =>
+    intentar(async () => {
+      const opcion = (await buscar(producto)).find((o) => o.presentacion.id === presentacionId);
+      if (opcion) await agregar(opcion);
+    });
+
   function avisarVencimiento(cotizada: typeof cotizacion, productoId: string) {
     const pronto = cotizada?.lotes.find((l) => l.productoId === productoId && l.dias <= 60);
     if (pronto) setAviso(`El lote ${pronto.numero} vence el ${dia(pronto.vencimiento)}.`);
@@ -213,6 +228,7 @@ export function Venta({ rol, sedeId, venta }: Props) {
               aria-activedescendant={opciones[marcada] && `opcion-${marcada}`}
               autoComplete="off"
               autoFocus
+              placeholder="Ej. paracetamol, omeprazol, amoxi…"
               value={texto}
               onChange={(e) => {
                 setTexto(e.target.value);
@@ -231,6 +247,24 @@ export function Venta({ rol, sedeId, venta }: Props) {
               )}
             </small>
           </div>
+          {!!inicial?.frecuentes.length && (
+            <div className="frecuentes">
+              <p className="tenue">Lo que más sale</p>
+              {inicial.frecuentes.map((f) => (
+                <button
+                  key={f.presentacionId}
+                  type="button"
+                  title={f.producto}
+                  onClick={() => void agregarFrecuente(f)}
+                >
+                  {f.producto}
+                  <small>
+                    {f.presentacion} · {soles(f.precio)}
+                  </small>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <Falla mensaje={falla} />
         {aviso && (
@@ -256,12 +290,16 @@ export function Venta({ rol, sedeId, venta }: Props) {
               aria-selected={i === marcada}
               onClick={() => void agregar({ producto, presentacion })}
             >
-              <span>
-                <b>{producto.nombre}</b> · {presentacion.nombre}
-                <small className="tenue">
-                  {[producto.principioActivo, producto.laboratorio].filter(Boolean).join(' · ')}
-                  {producto.lote && ` · Lote ${producto.lote}, vence ${dia(producto.vencimiento!)}`}
-                </small>
+              <span className="con-sello">
+                <Sello nombre={producto.nombre} grupo={producto.principioActivo} />
+                <span>
+                  <b>{producto.nombre}</b> · {presentacion.nombre}
+                  <small className="tenue">
+                    {[producto.principioActivo, producto.laboratorio].filter(Boolean).join(' · ')}
+                    {producto.lote &&
+                      ` · Lote ${producto.lote}, vence ${dia(producto.vencimiento!)}`}
+                  </small>
+                </span>
               </span>
               <span className="senales">
                 {producto.prohibido && <span className="etiqueta mal">Prohibido</span>}
@@ -276,6 +314,10 @@ export function Venta({ rol, sedeId, venta }: Props) {
                 </small>
               </span>
               <b className="numero">{soles(presentacion.precio)}</b>
+              {/* Toda la fila agrega; el botón solo lo hace evidente. */}
+              <span className="agregar" aria-hidden="true">
+                Agregar
+              </span>
             </li>
           ))}
         </ul>
@@ -321,7 +363,30 @@ export function Venta({ rol, sedeId, venta }: Props) {
             </button>
           </>
         ) : (
-          <p className="vacio">Busca un producto y pulsa Enter para agregarlo.</p>
+          <>
+            <p className="vacio">Busca un producto y pulsa Enter para agregarlo.</p>
+            {!!inicial?.ultimos.length && (
+              <ul className="ultimos">
+                <li className="tenue">Últimas ventas de esta sede</li>
+                {inicial.ultimos.map((c) => (
+                  <li key={c.id}>
+                    <span>
+                      {c.numero}{' '}
+                      <span className="tenue">· {c.medios.map(nombreDeMedio).join(' + ')}</span>
+                    </span>
+                    <b className="numero">{soles(c.total)}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <dl className="totales">
+              <dt>Total</dt>
+              <dd>{soles('0.00')}</dd>
+            </dl>
+            <button className="boton principal ancho" disabled>
+              Cobrar (F2)
+            </button>
+          </>
         )}
       </section>
 
@@ -399,6 +464,7 @@ export function Venta({ rol, sedeId, venta }: Props) {
             vaciar();
             ofrecidas.current.clear();
             setResultado(undefined);
+            recargar();
             setFalla(undefined);
             setAviso(undefined);
             setVentana({ tipo: 'cobrado', comprobante, vuelto });
