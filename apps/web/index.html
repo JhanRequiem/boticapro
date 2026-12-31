@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/icono.svg" type="image/svg+xml" />
+    <script>
+      // Antes de pintar, para que la pantalla no parpadee en blanco. Lo cambia packages/ui/src/tema.ts.
+      try {
+        if (localStorage.getItem('tema') === 'oscuro')
+          document.documentElement.dataset.tema = 'oscuro';
+      } catch {}
+    </script>
     <title>BoticaPro</title>
   </head>
   <body>

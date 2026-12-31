@@ -50,6 +50,9 @@ const TRAZOS: Record<string, string> = {
   sabitacora: 'M12 7v5l3 2M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
 };
 
+TRAZOS.luna = 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z';
+TRAZOS.sol =
+  'M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4';
 TRAZOS.buscar = 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M20 20l-3.8-3.8';
 TRAZOS.alerta = 'M12 4 2.5 20h19L12 4zM12 10v4.5M12 17.2v.3';
 TRAZOS.listo = 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8.5 12.2l2.4 2.4 4.8-5';
