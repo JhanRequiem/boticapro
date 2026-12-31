@@ -24,7 +24,7 @@ Qué está construido, qué funciona con piezas de prueba y qué se decidió cua
 - **Facturas XML:** nunca se adivina qué producto es una descripción. Se vincula una vez, con su presentación, y queda aprendido. El costo sale del valor de la línea, con su descuento. Una factura en otra moneda se registra a mano, en soles.
 - **Vencimiento:** nunca viene puesto. Se copia del envase (RN-INV-07).
 - **Una orden de compra** nace enviada: no hay paso de borrador.
-- **Producto nuevo:** sale siempre del catálogo maestro. Si no está, lo agrega el proveedor en su consola.
+- **Producto nuevo:** sale del catálogo maestro o lo registra a mano la botica (migración 0010), para que nadie se quede sin vender por un catálogo incompleto. A mano no entran los controlados ni los prohibidos: la base compara el nombre y el principio activo con el maestro. Con el maestro vacío no hay contra qué comparar, así que cargarlo sigue siendo necesario. Lo registrado a mano se vende con IGV y no entra al reporte del Observatorio.
 
 ## Fase 3 · Cumplimiento
 

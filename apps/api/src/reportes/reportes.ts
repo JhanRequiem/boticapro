@@ -28,7 +28,7 @@ export class Reportes {
 
     // ABC: la clase la da el producto anterior, para que el que cruza el 80 % siga siendo A.
     const { rows: productos } = await sql`
-      SELECT p.nombre AS producto, coalesce(b.nombre, 'Sin laboratorio') AS laboratorio, x.unidades, x.venta::numeric(12,2)::text AS venta,
+      SELECT p.nombre AS producto, coalesce(b.nombre, p.laboratorio, 'Sin laboratorio') AS laboratorio, x.unidades, x.venta::numeric(12,2)::text AS venta,
              x.costo::numeric(12,2)::text AS costo, x.ganancia::numeric(12,2)::text AS ganancia,
              coalesce(round(100 * x.venta / nullif(x.total, 0), 1), 0)::float8 AS porcentaje,
              CASE WHEN x.antes < 0.80 * x.total THEN 'A' WHEN x.antes < 0.95 * x.total THEN 'B' ELSE 'C' END AS clase
@@ -42,7 +42,7 @@ export class Reportes {
         LEFT JOIN catalogo.laboratorio b ON b.id = m.laboratorio_id
        ORDER BY x.venta DESC, x.producto_id`.execute(tx);
     const { rows: laboratorios } = await sql`
-      SELECT coalesce(b.nombre, 'Sin laboratorio') AS laboratorio, sum(v.venta)::numeric(12,2)::text AS venta,
+      SELECT coalesce(b.nombre, p.laboratorio, 'Sin laboratorio') AS laboratorio, sum(v.venta)::numeric(12,2)::text AS venta,
              sum(v.venta - v.igv - v.costo)::numeric(12,2)::text AS ganancia
         FROM app.v_venta_linea v JOIN app.producto p ON p.id = v.producto_id
         LEFT JOIN catalogo.producto_maestro m ON m.id = p.producto_maestro_id

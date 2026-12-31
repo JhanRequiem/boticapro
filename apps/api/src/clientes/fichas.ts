@@ -39,6 +39,16 @@ const HISTORIAL = sql`
 const ACEPTA = sql`EXISTS (SELECT 1 FROM app.consentimiento k WHERE k.cliente_id = c.id AND k.revocado_en IS NULL)`;
 const EN_TRATAMIENTO = sql`EXISTS (SELECT 1 FROM app.tratamiento_cliente t WHERE t.cliente_id = c.id AND t.terminado_en IS NULL)`;
 
+/** Los grupos con que se acorta la lista. */
+export const GRUPOS = {
+  continuos: EN_TRATAMIENTO,
+  credito: sql`coalesce(s.saldo, 0) > 0`,
+  nuevos: sql`h.compras <= 1`,
+  ausentes: sql`h.ultima < app.hoy_lima() - 60`,
+  mensajes: ACEPTA,
+};
+export type Grupo = keyof typeof GRUPOS;
+
 /**
  * La ficha de cada cliente (RN-CLI-01). Las filas llevan `numero_documento`: el serializador
  * enmascara nombre, teléfono y tratamientos a quien no puede ver pacientes, y quita el crédito a
@@ -52,8 +62,16 @@ export class Fichas {
     @Inject(Caja) private readonly caja: Caja,
   ) {}
 
-  async listar(texto: string, quien: Quien) {
+  async listar(texto: string, quien: Quien, grupo?: Grupo) {
     const { tx } = this.base;
+    // Filtrar por un dato es verlo: quien no puede ver tratamientos o crédito tampoco los filtra.
+    const permiso = grupo === 'continuos' ? 'paciente' : grupo === 'credito' ? 'costos' : null;
+    if (permiso && !permisosDe(quien).has(permiso)) {
+      throw new ForbiddenException(
+        cuerpoDeError(`PERMISO_${permiso.toUpperCase()}`, 'Tu rol no puede ver ese grupo'),
+      );
+    }
+    const filtro = grupo ? GRUPOS[grupo] : sql`true`;
     const { clientes, totales } = await this.base.leyendoTodasLasSedes(async () => {
       const { rows: clientes } = await sql<Record<string, unknown>>`
         SELECT c.id, c.tipo_documento, c.numero_documento, c.nombre, c.telefono,
@@ -62,8 +80,9 @@ export class Fichas {
                c.limite_credito::text AS "limiteCredito", coalesce(s.saldo, 0)::numeric(12,2)::text AS "saldoCredito",
                ${EN_TRATAMIENTO} AS continuo, ${ACEPTA} AS "aceptaMensajes"
           FROM app.cliente c ${HISTORIAL}
-         WHERE ${texto} = '' OR c.numero_documento = ${texto}
-            OR strpos(lower(unaccent(c.nombre)), lower(unaccent(${texto}))) > 0
+         WHERE (${texto} = '' OR c.numero_documento = ${texto}
+            OR strpos(lower(unaccent(c.nombre)), lower(unaccent(${texto}))) > 0)
+           AND ${filtro}
          ORDER BY h.ultima DESC NULLS LAST, c.creado_en DESC, c.id LIMIT 101`.execute(tx);
       const { rows: totales } = await sql`
         SELECT count(*)::int AS registrados, (count(*) FILTER (WHERE ${EN_TRATAMIENTO}))::int AS continuos,

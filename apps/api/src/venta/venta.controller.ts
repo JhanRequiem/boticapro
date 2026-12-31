@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req } from
 import {
   campos,
   datosInvalidos,
+  leerDia,
   leerId,
   leerMonto,
   leerOpcional,
@@ -66,8 +67,15 @@ export class VentaController {
   }
 
   @Get('comprobantes')
-  listar(@Query('buscar') texto: unknown) {
-    return this.comprobantes.listar(limpiar(texto, 100));
+  listar(@Query() consulta: unknown) {
+    const { buscar, tipo, medio, estado, desde, hasta } = campos(consulta);
+    return this.comprobantes.listar(limpiar(buscar, 100), {
+      tipo: (['01', '03', '07'] as const).find((posible) => posible === tipo),
+      medio: limpiar(medio, 20) || null,
+      estado: limpiar(estado, 20) || null,
+      desde: desde ? leerDia(desde, 'Elige desde qué día') : null,
+      hasta: hasta ? leerDia(hasta, 'Elige hasta qué día') : null,
+    });
   }
 
   @Get('comprobantes/:id')

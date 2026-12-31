@@ -1,4 +1,13 @@
-import { Elegir, Indicadores, Tabla, Titulo, useDatos } from '@boticapro/ui';
+import {
+  Elegir,
+  Indicadores,
+  Tabla,
+  Titulo,
+  useDatos,
+  coincide,
+  Filtros,
+  useFiltros,
+} from '@boticapro/ui';
 import { useState } from 'react';
 import { Campo, Falla } from '../Campo';
 import { Dialogo } from '../Dialogo';
@@ -49,6 +58,22 @@ export function Controlados({ rol }: { rol: string }) {
   const { datos, falla } = useDatos<Libro>(
     desde && hasta ? `controlados/libro?desde=${desde}&hasta=${hasta}` : null,
   );
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', producto: '', que: '' });
+  const asientos = datos?.asientos.filter(
+    (a) =>
+      (!filtros.producto || a.producto === filtros.producto) &&
+      (!filtros.que || (filtros.que === 'entra' ? a.cantidad > 0 : a.cantidad < 0)) &&
+      coincide(
+        filtros.buscar,
+        a.correlativo ? String(a.correlativo).padStart(6, '0') : null,
+        a.producto,
+        a.documento,
+        a.pacienteNombre,
+        a.pacienteDocumento,
+        a.numeroReceta,
+        a.prescriptor,
+      ),
+  );
   const [viendo, setViendo] = useState<'balance' | 'libro'>();
   const saldos = datos?.saldos ?? [];
   const suma = (campo: 'dispensaciones' | 'dispensado' | 'existencias') =>
@@ -82,14 +107,30 @@ export function Controlados({ rol }: { rol: string }) {
       {datos && (
         <Indicadores
           de={[
-            { nombre: 'Dispensaciones', valor: suma('dispensaciones'), nota: 'En estas fechas' },
-            { nombre: 'Unidades entregadas', valor: suma('dispensado') },
+            {
+              nombre: 'Dispensaciones',
+              valor: suma('dispensaciones'),
+              nota: 'En estas fechas',
+              icono: 'controlados',
+            },
+            {
+              nombre: 'Unidades entregadas',
+              valor: suma('dispensado'),
+              nota: 'A pacientes con receta',
+              icono: 'pos',
+            },
             {
               nombre: 'Recetas retenidas',
               valor: suma('dispensaciones'),
               nota: 'Una por dispensación',
+              icono: 'expediente',
             },
-            { nombre: 'Unidades en estante', valor: suma('existencias'), nota: 'En esta sede' },
+            {
+              nombre: 'Unidades en estante',
+              valor: suma('existencias'),
+              nota: 'En esta sede',
+              icono: 'inventario',
+            },
           ]}
         />
       )}
@@ -106,15 +147,46 @@ export function Controlados({ rol }: { rol: string }) {
           { titulo: 'Saldo', numero: true, celda: (s) => <b>{s.saldoFinal}</b> },
         ]}
       />
-      <div className="dos-columnas filtros">
-        <Campo etiqueta="Desde" type="date" value={desde} alCambiar={setDesde} />
-        <Campo etiqueta="Hasta" type="date" value={hasta} alCambiar={setHasta} />
+      <div className="separado">
+        <Filtros
+          etiqueta="Paciente, receta, producto o número"
+          ejemplo="Ej. 000012"
+          texto={filtros.buscar}
+          alBuscar={(buscar) => poner({ buscar })}
+          hallados={[asientos?.length, 'asiento', 'asientos']}
+          hay={hay}
+          alLimpiar={limpiar}
+        >
+          <Campo etiqueta="Desde" type="date" value={desde} alCambiar={setDesde} />
+          <Campo etiqueta="Hasta" type="date" value={hasta} alCambiar={setHasta} />
+          <Elegir
+            etiqueta="Producto"
+            vacia="Todos"
+            value={filtros.producto}
+            alCambiar={(producto) => poner({ producto })}
+            opciones={saldos.map((s) => ({ valor: s.producto, nombre: s.producto }))}
+          />
+          <Elegir
+            etiqueta="Movimiento"
+            vacia="Todos"
+            value={filtros.que}
+            alCambiar={(que) => poner({ que })}
+            opciones={[
+              { valor: 'entra', nombre: 'Ingresos' },
+              { valor: 'sale', nombre: 'Salidas' },
+            ]}
+          />
+        </Filtros>
       </div>
       <Tabla
         titulo="Libro de control"
-        filas={datos?.asientos}
+        filas={asientos}
         clave={(a) => `${a.producto}${a.en}${a.tipo}${a.correlativo}${a.documento}`}
-        vacio="Sin asientos en esas fechas."
+        vacio={
+          hay
+            ? 'Ningún asiento coincide. Cambia o limpia los filtros.'
+            : 'Sin asientos en esas fechas.'
+        }
         columnas={[
           {
             titulo: 'N.º',

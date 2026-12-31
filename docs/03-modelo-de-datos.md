@@ -20,7 +20,7 @@ La definición exacta (tipos, restricciones, triggers, políticas) está en [`db
 - **intento_ingreso**: fallos seguidos por correo y hasta cuándo espera. La API no lee ni escribe estas dos tablas: llama a las funciones `app.sesion_…` (migración 0002).
 
 ### Catálogo de la botica
-- **producto**: lo que vende la botica, normalmente vinculado a un `producto_maestro`. Los datos regulatorios se leen del maestro.
+- **producto**: lo que vende la botica, normalmente vinculado a un `producto_maestro`. Los datos regulatorios se leen del maestro. Si la botica lo registró a mano, sus datos (principio activo, concentración, laboratorio, registro sanitario y condición de venta) van en la misma fila.
 - **presentacion**: Caja x 100, Blíster x 10, Tableta. Con su **factor** a unidad mínima, código de barras y precio (con IGV si es gravado). Un código de barras identifica una sola presentación activa de la empresa (migración 0003).
 - **producto_sede**: punto de reposición por sede.
 

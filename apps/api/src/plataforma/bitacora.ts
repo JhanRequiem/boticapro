@@ -6,6 +6,7 @@ import { BaseDatos } from './base-datos.js';
 export type Accion =
   | 'ver_paciente'
   | 'cambio_precio'
+  | 'producto_propio'
   | 'nota_credito'
   | 'cierre_con_diferencia'
   | 'ajuste_inventario'

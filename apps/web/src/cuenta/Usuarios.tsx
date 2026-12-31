@@ -11,9 +11,13 @@ import {
   Titulo,
   useAccion,
   useDatos,
+  coincide,
+  Filtros,
+  useFiltros,
 } from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
 import { ROLES } from '../permisos';
+import { pantallasDe } from '../vistas';
 
 interface Usuario {
   id: string;
@@ -44,6 +48,24 @@ const PERMISOS: [que: string, roles: string[]][] = [
   ['Administrar usuarios y la suscripción', ['director_tecnico', 'dueno']],
 ];
 
+/** Los cinco de la botica y el del proveedor, que entra por su propia consola. */
+const PERFILES: [nombre: string, para: string, pantallas: string[]][] = [
+  ...(
+    [
+      ['cajero', 'Atiende y cobra'],
+      ['quimico_farmaceutico', 'Dispensa con receta'],
+      ['director_tecnico', 'Responde ante DIGEMID'],
+      ['administrador', 'Lleva el local'],
+      ['dueno', 'Mira el negocio'],
+    ] as const
+  ).map(([rol, para]): [string, string, string[]] => [ROLES[rol]!, para, pantallasDe(rol)]),
+  [
+    'Proveedor BoticaPro',
+    'Da el servicio',
+    ['Consola aparte: cuentas, cobros, soporte y catálogo'],
+  ],
+];
+
 export function Usuarios({ yo }: { yo: string }) {
   const { datos, falla, recargar } = useDatos<{ usuarios: Usuario[]; sedes: Sede[] }>('usuarios');
   const [aviso, setAviso] = useState<string>();
@@ -57,6 +79,13 @@ export function Usuarios({ yo }: { yo: string }) {
     recargar();
   };
 
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', rol: '', estado: '' });
+  const visibles = datos?.usuarios.filter(
+    (u) =>
+      (!filtros.rol || u.rol === filtros.rol) &&
+      (!filtros.estado || u.activo === (filtros.estado === 'activo')) &&
+      coincide(filtros.buscar, u.nombre, u.email, ...u.sedes.map(nombreDe)),
+  );
   const activar = (u: Usuario) =>
     ejecutar(async () => {
       await pedir('PUT', `usuarios/${u.id}/activo`, { activo: !u.activo });
@@ -82,11 +111,40 @@ export function Usuarios({ yo }: { yo: string }) {
       </Titulo>
       <Aviso>{aviso}</Aviso>
       <Falla mensaje={falla ?? mensaje} />
+      <Filtros
+        etiqueta="Nombre, correo o sede"
+        ejemplo="Ej. Rosa"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[visibles?.length, 'usuario', 'usuarios']}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Rol"
+          vacia="Todos"
+          value={filtros.rol}
+          alCambiar={(rol) => poner({ rol })}
+          opciones={Object.entries(ROLES).map(([valor, nombre]) => ({ valor, nombre }))}
+        />
+        <Elegir
+          etiqueta="Estado"
+          vacia="Todos"
+          value={filtros.estado}
+          alCambiar={(estado) => poner({ estado })}
+          opciones={[
+            { valor: 'activo', nombre: 'Activos' },
+            { valor: 'desactivado', nombre: 'Desactivados' },
+          ]}
+        />
+      </Filtros>
       <Tabla
         titulo="Usuarios"
-        filas={datos?.usuarios}
+        filas={visibles}
         clave={(u) => u.id}
-        vacio="Todavía no hay usuarios."
+        vacio={
+          hay ? 'Ningún usuario coincide. Cambia o limpia los filtros.' : 'Todavía no hay usuarios.'
+        }
         columnas={[
           {
             titulo: 'Usuario',
@@ -149,6 +207,33 @@ export function Usuarios({ yo }: { yo: string }) {
         columnas={[
           { titulo: 'Sede', celda: (s) => <b>{s.nombre}</b> },
           { titulo: 'Dirección', celda: (s) => s.direccion },
+        ]}
+      />
+      <Tabla
+        titulo="Qué pantallas ve cada perfil"
+        filas={PERFILES}
+        clave={([nombre]) => nombre}
+        vacio=""
+        columnas={[
+          {
+            titulo: 'Perfil',
+            celda: ([nombre, para]) => (
+              <>
+                <b>{nombre}</b>
+                <small className="tenue">{para}</small>
+              </>
+            ),
+          },
+          {
+            titulo: 'Pantallas de su menú',
+            celda: ([, , pantallas]) => (
+              <div className="etiquetas">
+                {pantallas.map((pantalla) => (
+                  <Etiqueta key={pantalla}>{pantalla}</Etiqueta>
+                ))}
+              </div>
+            ),
+          },
         ]}
       />
       <Tabla

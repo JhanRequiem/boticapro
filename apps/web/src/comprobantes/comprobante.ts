@@ -47,6 +47,7 @@ export interface Comprobante extends Resumen {
 
 export interface Lista {
   comprobantes: Resumen[];
+  hayMas: boolean;
   hoy: { ventas: number; anuladas: number; neto: string };
 }
 
@@ -56,8 +57,6 @@ export const MOTIVOS = {
   '02': 'Anulación por error en el RUC',
 };
 
-export const listar = (texto: string) =>
-  pedir<Lista>('GET', `comprobantes?buscar=${encodeURIComponent(texto)}`);
 export const obtener = (id: string) => pedir<Comprobante>('GET', `comprobantes/${id}`);
 export const anular = (id: string, motivo: string, detalle: string) =>
   pedir<Comprobante>('POST', `comprobantes/${id}/nota-credito`, { motivo, detalle });

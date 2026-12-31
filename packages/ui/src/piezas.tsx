@@ -1,9 +1,12 @@
 import {
+  useContext,
   useId,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+
+import { Icono, IconoDePantalla } from './Icono';
 
 export type Tono = 'bien' | 'aviso' | 'mal';
 
@@ -15,15 +18,43 @@ export const Titulo = ({
   children: ReactNode;
   detalle?: ReactNode;
   acciones?: ReactNode;
-}) => (
-  <div className="encabezado">
-    <div>
-      <h1>{children}</h1>
-      {detalle && <p className="tenue">{detalle}</p>}
+}) => {
+  const icono = useContext(IconoDePantalla);
+  return (
+    <div className="encabezado">
+      {icono && (
+        <span className="encabezado-icono">
+          <Icono de={icono} />
+        </span>
+      )}
+      <div className="encabezado-texto">
+        <h1>{children}</h1>
+        {detalle && <p>{detalle}</p>}
+      </div>
+      {acciones && <div className="encabezado-acciones">{acciones}</div>}
     </div>
-    {acciones && <div className="encabezado-acciones">{acciones}</div>}
-  </div>
-);
+  );
+};
+
+/** Una parte de un formulario, con su propio título. */
+export const Seccion = ({
+  titulo,
+  detalle,
+  children,
+}: {
+  titulo: string;
+  detalle?: ReactNode;
+  children: ReactNode;
+}) => {
+  const id = useId();
+  return (
+    <section className="seccion" aria-labelledby={id}>
+      <h3 id={id}>{titulo}</h3>
+      {detalle && <p className="tenue">{detalle}</p>}
+      {children}
+    </section>
+  );
+};
 
 export const Etiqueta = ({ tono, children }: { tono?: Tono; children: ReactNode }) => (
   <span className={`etiqueta ${tono ?? ''}`}>{children}</span>
@@ -42,6 +73,9 @@ interface Indicador {
   valor: ReactNode;
   nota?: ReactNode;
   tono?: Tono;
+  icono?: string;
+  /** Pulsar la tarjeta muestra esas filas en la lista. `texto` dice qué se verá. */
+  ver?: { texto: string; quitar?: string; activo: boolean; alPulsar: () => void };
 }
 
 /** Las cifras de arriba. Una sin valor (el rol no la puede ver) no se muestra. */
@@ -49,12 +83,25 @@ export const Indicadores = ({ de }: { de: (Indicador | false | undefined)[] }) =
   <dl className="indicadores">
     {de
       .filter((i): i is Indicador => !!i && i.valor !== undefined)
-      .map(({ nombre, valor, nota, tono }) => (
-        <div key={nombre}>
-          <dt>{nombre}</dt>
+      .map(({ nombre, valor, nota, tono, icono, ver }) => (
+        <div
+          key={nombre}
+          className={[tono, icono && 'con-icono', ver && 'pulsable', ver?.activo && 'activa']
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <dt>
+            {icono && <Icono de={icono} />}
+            {nombre}
+          </dt>
           <dd className={tono}>
             {valor}
             {nota && <small>{nota}</small>}
+            {ver && (
+              <button type="button" aria-pressed={ver.activo} onClick={ver.alPulsar}>
+                {ver.activo ? (ver.quitar ?? 'Ver todo otra vez') : ver.texto}
+              </button>
+            )}
           </dd>
         </div>
       ))}
@@ -74,44 +121,49 @@ export function Tabla<T>({
   filas,
   clave,
   vacio,
+  tono,
 }: {
   titulo?: ReactNode;
   columnas: (Columna<T> | false | undefined)[];
   filas: T[] | undefined;
   clave: (fila: T) => string;
   vacio: ReactNode;
+  /** Pinta la fila que necesita atención. */
+  tono?: (fila: T) => Tono | undefined;
 }) {
   const visibles = columnas.filter((c): c is Columna<T> => !!c);
   return (
-    <div className="tarjeta ancha con-desborde">
+    <div className="tarjeta ancha">
       {titulo && <h2>{titulo}</h2>}
       {!filas ? (
         <p className="tenue">Cargando…</p>
       ) : filas.length === 0 ? (
         <p className="vacio">{vacio}</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              {visibles.map((c, i) => (
-                <th key={i} className={c.numero ? 'numero' : undefined}>
-                  {c.titulo}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((fila) => (
-              <tr key={clave(fila)}>
+        <div className="con-desborde">
+          <table>
+            <thead>
+              <tr>
                 {visibles.map((c, i) => (
-                  <td key={i} className={c.numero ? 'numero' : undefined}>
-                    {c.celda(fila)}
-                  </td>
+                  <th key={i} className={c.numero ? 'numero' : undefined}>
+                    {c.titulo}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filas.map((fila) => (
+                <tr key={clave(fila)} className={tono?.(fila) && `fila-${tono(fila)}`}>
+                  {visibles.map((c, i) => (
+                    <td key={i} className={c.numero ? 'numero' : undefined}>
+                      {c.celda(fila)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -121,14 +173,27 @@ export function Tabla<T>({
 export function Barras({
   de,
 }: {
-  de: { nombre: string; valor: number; texto: string; tono?: Tono }[];
+  de: {
+    nombre: string;
+    valor: number;
+    texto: string;
+    tono?: Tono;
+    /** Muestra en la lista lo que cuenta esta barra. */
+    alPulsar?: () => void;
+  }[];
 }) {
   const mayor = Math.max(...de.map(({ valor }) => valor), 0) || 1;
   return (
     <ul className="barras">
-      {de.map(({ nombre, valor, texto, tono }) => (
+      {de.map(({ nombre, valor, texto, tono, alPulsar }) => (
         <li key={nombre}>
-          <span>{nombre}</span>
+          {alPulsar ? (
+            <button type="button" onClick={alPulsar}>
+              {nombre}
+            </button>
+          ) : (
+            <span>{nombre}</span>
+          )}
           <b>{texto}</b>
           <i className={tono} style={{ width: `${Math.max((valor / mayor) * 100, 0)}%` }} />
         </li>

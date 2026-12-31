@@ -20,12 +20,31 @@ export interface DatosPresentacion {
   precio: string;
 }
 
+/** Un producto que no está en el catálogo nacional: sus datos los escribe la botica. */
+export interface DatosPropios {
+  nombre: string;
+  principioActivo: string | null;
+  concentracion: string | null;
+  laboratorio: string | null;
+  registroSanitario: string | null;
+  /** Un controlado sale siempre del catálogo nacional. */
+  condicionVenta: 'sin_receta' | 'receta';
+}
+
+/** Con qué se acorta la lista de productos. Vacío es no filtrar. */
+export interface FiltroProductos {
+  condicion?: 'sin_receta' | 'receta' | 'receta_especial';
+  tipo?: 'generico' | 'marca' | 'propio';
+  /** Los que se dejaron de vender. */
+  inactivos?: boolean;
+}
+
 export interface Presentacion extends DatosPresentacion {
   id: string;
   activa: boolean;
 }
 
-/** Lo que dice el maestro. Es `null` solo en un producto sin vincular. */
+/** Lo que dice el maestro. En un producto propio, lo que escribió la botica, o `null`. */
 interface DatosDelMaestro {
   principioActivo: string | null;
   concentracion: string | null;
@@ -73,6 +92,24 @@ const DATOS_DEL_MAESTRO = sql`
   m.condicion_venta AS "condicionVenta", m.tipo_fiscalizado AS "tipoFiscalizado",
   m.afectacion_igv AS "afectacionIgv", m.requiere_frio AS "requiereFrio"`;
 
+/** Lo mismo para un producto de la botica: si no está vinculado, vale lo que ella escribió. */
+const DATOS_DEL_PRODUCTO = sql`
+  coalesce(pa.nombre, p.principio_activo) AS "principioActivo",
+  coalesce(m.concentracion, p.concentracion) AS concentracion, m.forma_farmaceutica AS "formaFarmaceutica",
+  coalesce(l.nombre, p.laboratorio) AS laboratorio,
+  coalesce(m.registro_sanitario, p.registro_sanitario) AS "registroSanitario", m.es_generico AS "esGenerico",
+  coalesce(m.condicion_venta, p.condicion_venta) AS "condicionVenta", m.tipo_fiscalizado AS "tipoFiscalizado",
+  m.afectacion_igv AS "afectacionIgv", m.requiere_frio AS "requiereFrio"`;
+
+/**
+ * RN-CUM-01 sobre `app.producto p` y su maestro `m`. Uno propio se compara con la lista nacional
+ * cada vez: si la norma lo prohíbe después de registrado, tampoco se vende.
+ */
+export const PROHIBIDO = sql`(p.prohibido OR coalesce(m.prohibido, false) OR (m.id IS NULL
+  AND app.norma_que_prohibe(p.nombre, p.registro_sanitario) IS NOT NULL))`;
+export const MOTIVO_PROHIBICION = sql`coalesce(m.motivo_prohibicion,
+  CASE WHEN m.id IS NULL THEN app.norma_que_prohibe(p.nombre, p.registro_sanitario) END)`;
+
 const JUNTO_AL_MAESTRO = sql`
   LEFT JOIN catalogo.principio_activo pa ON pa.id = m.principio_activo_id
   LEFT JOIN catalogo.laboratorio l ON l.id = m.laboratorio_id`;
@@ -92,7 +129,7 @@ const orden = (texto: string, nombre: RawBuilder<unknown>) =>
 
 const productos = (soloActivas: boolean) => sql`
   SELECT p.id, p.producto_maestro_id AS "productoMaestroId", p.nombre, p.activo,
-         p.prohibido OR coalesce(m.prohibido, false) AS prohibido, ${DATOS_DEL_MAESTRO},
+         ${PROHIBIDO} AS prohibido, ${DATOS_DEL_PRODUCTO},
          -- El precio viaja como texto: un número de JSON perdería céntimos.
          (SELECT coalesce(json_agg(json_build_object(
                    'id', pr.id, 'nombre', pr.nombre, 'factor', pr.factor,
@@ -115,13 +152,21 @@ export class Catalogo {
   ) {}
 
   /** Productos y presentaciones activos. El código de barras debe coincidir completo. */
-  async buscar(texto: string): Promise<Pagina<Producto>> {
+  async buscar(
+    texto: string,
+    { condicion, tipo, inactivos = false }: FiltroProductos = {},
+  ): Promise<Pagina<Producto>> {
     const nombre = sql`p.nombre`;
     return pagina(
       await this.filas<Producto>(sql`
         ${productos(true)}
-         WHERE p.activo AND (
-           ${contieneTodo(texto, sql`p.nombre, m.nombre`)}
+         WHERE p.activo = ${!inactivos}
+           AND (${condicion ?? null}::text IS NULL
+                OR coalesce(m.condicion_venta, p.condicion_venta, 'sin_receta')::text = ${condicion ?? null})
+           AND CASE ${tipo ?? null}::text WHEN 'generico' THEN m.es_generico IS TRUE
+                 WHEN 'marca' THEN m.es_generico IS FALSE WHEN 'propio' THEN m.id IS NULL ELSE true END
+           AND (
+           ${contieneTodo(texto, sql`p.nombre, m.nombre, p.principio_activo, p.concentracion, p.laboratorio, p.registro_sanitario`)}
            OR EXISTS (SELECT 1 FROM app.presentacion pr
                        WHERE pr.producto_id = p.id AND pr.activa AND pr.codigo_barras = ${texto}))
          ORDER BY ${orden(texto, nombre)}, p.id LIMIT ${MAXIMO + 1}`),
@@ -168,10 +213,73 @@ export class Catalogo {
     return this.obtener(producto!.id);
   }
 
+  /**
+   * Lo que no está en el catálogo nacional. La lista de prohibidos y la de controlados siguen
+   * siendo las del maestro: con ese nombre o ese registro, aquí no se registra (RN-CUM-01).
+   */
+  async registrarPropio(d: DatosPropios, presentaciones: DatosPresentacion[]): Promise<Producto> {
+    await this.revisarPropio(d.nombre, d.principioActivo, d.registroSanitario);
+    const [enMaestro] = await this.filas<{ nombre: string }>(sql`
+      SELECT nombre FROM catalogo.producto_maestro
+       WHERE lower(registro_sanitario) = lower(${d.registroSanitario})
+          OR app.palabras(nombre) = app.palabras(${d.nombre}) LIMIT 1`);
+    if (enMaestro) {
+      throw new ConflictException(
+        cuerpoDeError(
+          'PRODUCTO_EN_CATALOGO',
+          `«${enMaestro.nombre}» ya está en el catálogo nacional. Elígelo de ahí: trae sus datos completos`,
+        ),
+      );
+    }
+    const [repetido] = await this.filas<{ nombre: string; activo: boolean }>(sql`
+      SELECT nombre, activo FROM app.producto
+       WHERE lower(registro_sanitario) = lower(${d.registroSanitario})
+          OR app.palabras(nombre) = app.palabras(${d.nombre}) LIMIT 1`);
+    if (repetido) {
+      throw new ConflictException(
+        cuerpoDeError(
+          'PRODUCTO_DUPLICADO',
+          `Ya tienes «${repetido.nombre}» en tu catálogo${repetido.activo ? '' : ', desactivado'}`,
+        ),
+      );
+    }
+    const [producto] = await this.filas<{ id: string }>(sql`
+      INSERT INTO app.producto (tenant_id, nombre, principio_activo, concentracion, laboratorio,
+                                registro_sanitario, condicion_venta)
+      VALUES (app.tenant_actual(), ${d.nombre}, ${d.principioActivo}, ${d.concentracion}, ${d.laboratorio},
+              ${d.registroSanitario}, ${d.condicionVenta}::catalogo.condicion_venta) RETURNING id`);
+    for (const presentacion of presentaciones) await this.insertar(producto!.id, presentacion);
+    await this.bitacora.registrar({
+      accion: 'producto_propio',
+      entidad: 'producto',
+      entidadId: producto!.id,
+      detalle: { nombre: d.nombre, registro: d.registroSanitario, condicion: d.condicionVenta },
+    });
+    return this.obtener(producto!.id);
+  }
+
+  private async revisarPropio(nombre: string, principio: string | null, registro: string | null) {
+    const [norma] = await this.filas<{ prohibe: string | null; controlado: string | null }>(sql`
+      SELECT app.norma_que_prohibe(${nombre}, ${registro}) AS prohibe,
+             app.controlado_que_nombra(concat_ws(' ', ${nombre}::text, ${principio}::text)) AS controlado`);
+    if (norma!.prohibe) throw prohibido(norma!.prohibe);
+    if (norma!.controlado) {
+      throw new ConflictException(
+        cuerpoDeError(
+          'CONTROLADO_DEL_CATALOGO',
+          `${norma!.controlado} es un controlado: elígelo del catálogo nacional, para que lleve su libro y su receta especial`,
+        ),
+      );
+    }
+  }
+
   async cambiar(id: string, cambios: { nombre?: string; activo?: boolean }): Promise<Producto> {
     const antes = await this.obtener(id);
     // Reactivar es volver a dar de alta (RN-CUM-01).
     if (cambios.activo && !antes.activo && antes.prohibido) throw prohibido();
+    if (cambios.nombre && !antes.productoMaestroId) {
+      await this.revisarPropio(cambios.nombre, antes.principioActivo, antes.registroSanitario);
+    }
     await this.filas(sql`
       UPDATE app.producto
          SET nombre = coalesce(${cambios.nombre ?? null}, nombre),

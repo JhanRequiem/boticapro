@@ -1,20 +1,26 @@
 import {
   Aviso,
   Campo,
+  conFiltros,
   dia,
   Dialogo,
+  Elegir,
   Etiqueta,
   esCodigo,
   Falla,
+  Filtros,
   Indicadores,
   pedir,
   soles,
+  Seccion,
   Tabla,
   Titulo,
   useAccion,
   useDatos,
+  useFiltros,
 } from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
+import { puedeVerCostos, puedeVerPacientes } from '../permisos';
 import { Ficha } from './Ficha';
 
 export interface Cliente {
@@ -38,7 +44,7 @@ export const haceDias = (dias: number | null) =>
   dias === null ? 'Sin compras' : dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`;
 
 export function Clientes({ rol }: { rol: string }) {
-  const [texto, setTexto] = useState('');
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', grupo: '' });
   const { datos, falla, recargar } = useDatos<{
     clientes: Cliente[];
     hayMas: boolean;
@@ -49,12 +55,21 @@ export function Clientes({ rol }: { rol: string }) {
       conSaldoCredito?: number;
       ticketPromedio: string;
     };
-  }>(`clientes?buscar=${encodeURIComponent(texto)}`, texto ? 250 : 0);
+  }>(conFiltros('clientes', filtros), filtros.buscar ? 250 : 0);
   const [abierto, setAbierto] = useState<string>();
   const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState<string>();
   const totales = datos?.totales;
   const conCredito = datos?.clientes.some(({ saldoCredito }) => saldoCredito !== undefined);
+
+  const ver = (grupo: string, si: unknown) =>
+    si
+      ? {
+          texto: 'Ver quiénes son',
+          activo: filtros.grupo === grupo,
+          alPulsar: () => poner({ grupo: filtros.grupo === grupo ? '' : grupo }),
+        }
+      : undefined;
 
   return (
     <>
@@ -71,36 +86,71 @@ export function Clientes({ rol }: { rol: string }) {
       <Aviso>{aviso}</Aviso>
       <Indicadores
         de={[
-          { nombre: 'Clientes registrados', valor: totales?.registrados },
+          {
+            nombre: 'Clientes registrados',
+            valor: totales?.registrados,
+            nota: 'Con DNI o RUC',
+            icono: 'clientes',
+          },
           {
             nombre: 'Tratamiento continuo',
             valor: totales?.continuos,
             nota: 'Vuelven cada mes',
+            icono: 'listo',
+            ver: ver('continuos', puedeVerPacientes(rol) && totales?.continuos),
           },
           {
             nombre: 'Crédito por cobrar',
             valor: totales?.porCobrarCredito && soles(totales.porCobrarCredito),
             nota: `${totales?.conSaldoCredito} con saldo`,
             tono: totales?.conSaldoCredito ? 'aviso' : undefined,
+            icono: 'suscripcion',
+            ver: ver('credito', totales?.conSaldoCredito),
           },
           {
             nombre: 'Ticket promedio',
             valor: totales && soles(totales.ticketPromedio),
-            nota: 'De las ventas con cliente',
+            nota: 'Lo que gasta en cada compra',
+            icono: 'dinero',
           },
         ]}
       />
-      <Campo
-        etiqueta="Buscar por nombre o documento completo"
-        type="search"
-        value={texto}
-        alCambiar={setTexto}
-      />
+      <Filtros
+        etiqueta="Nombre, o DNI o RUC completo"
+        ejemplo="Ej. Rosa Quispe o 41235678"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[datos?.clientes.length, 'cliente', 'clientes']}
+        hayMas={datos?.hayMas}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Mostrar"
+          vacia="Todos los clientes"
+          value={filtros.grupo}
+          alCambiar={(grupo) => poner({ grupo })}
+          opciones={[
+            ...(puedeVerPacientes(rol)
+              ? [{ valor: 'continuos', nombre: 'Con tratamiento continuo' }]
+              : []),
+            ...(puedeVerCostos(rol) ? [{ valor: 'credito', nombre: 'Con crédito por pagar' }] : []),
+            { valor: 'nuevos', nombre: 'Nuevos: una compra o ninguna' },
+            { valor: 'ausentes', nombre: 'No compran hace más de 60 días' },
+            { valor: 'mensajes', nombre: 'Aceptan mensajes' },
+          ]}
+        />
+      </Filtros>
       <Falla mensaje={falla} />
       <Tabla
+        titulo="Lista de clientes"
         filas={datos?.clientes}
         clave={(c) => c.id}
-        vacio={texto ? 'Ningún cliente coincide.' : 'Todavía no hay clientes.'}
+        vacio={
+          hay
+            ? 'Ningún cliente coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay clientes. Pulsa «Nuevo cliente» para registrar el primero.'
+        }
         columnas={[
           {
             titulo: 'Cliente',
@@ -163,7 +213,6 @@ export function Clientes({ rol }: { rol: string }) {
           },
         ]}
       />
-      {datos?.hayMas && <p className="tenue">Hay más. Busca para acortar la lista.</p>}
       {creando && (
         <NuevoCliente
           alCerrar={() => setCreando(false)}
@@ -225,17 +274,25 @@ function NuevoCliente({
     });
   }
   return (
-    <Dialogo titulo="Nuevo cliente" alCerrar={ocupado ? undefined : alCerrar}>
+    <Dialogo
+      titulo="Nuevo cliente"
+      detalle="Para darle factura, crédito o recordarle su compra."
+      alCerrar={ocupado ? undefined : alCerrar}
+    >
       <form onSubmit={enviar}>
-        <Campo
-          etiqueta="DNI o RUC"
-          inputMode="numeric"
-          autoFocus
-          value={documento}
-          alCambiar={setDocumento}
-          nota="Buscamos su nombre con el documento."
-        />
-        {aMano && <Campo etiqueta="Nombre" value={nombre} alCambiar={setNombre} />}
+        <Seccion titulo="Datos del cliente">
+          <Campo
+            etiqueta="DNI o RUC"
+            obligatorio
+            placeholder="8 u 11 dígitos"
+            inputMode="numeric"
+            autoFocus
+            value={documento}
+            alCambiar={setDocumento}
+            nota="Buscamos su nombre con el documento."
+          />
+          {aMano && <Campo etiqueta="Nombre" obligatorio value={nombre} alCambiar={setNombre} />}
+        </Seccion>
         <Falla mensaje={mensaje} />
         <div className="acciones">
           <button type="button" className="boton" disabled={ocupado} onClick={alCerrar}>

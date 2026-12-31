@@ -8,6 +8,10 @@ import {
   Tabla,
   Titulo,
   useDatos,
+  coincide,
+  Filtros,
+  Seccion,
+  useFiltros,
 } from '@boticapro/ui';
 import { useState, type FormEvent } from 'react';
 import { pedir } from '../api';
@@ -50,6 +54,23 @@ export function CuentasPorPagar() {
     recargar();
     recargarDeudas();
   };
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', vence: '', tipo: '' });
+  const debe = (d: Documento) => centimos(d.saldo) !== 0 && d.tipo !== 'nota_credito';
+  const visibles = datos?.documentos.filter(
+    (d) =>
+      (!filtros.tipo || d.tipo === filtros.tipo) &&
+      (!filtros.vence ||
+        (debe(d) && (filtros.vence === 'vencido' ? d.dias < 0 : d.dias >= 0 && d.dias <= 7))) &&
+      coincide(filtros.buscar, d.proveedor, d.numero),
+  );
+  const ver = (vence: string, monto: string) =>
+    centimos(monto)
+      ? {
+          texto: 'Ver cuáles son',
+          activo: filtros.vence === vence,
+          alPulsar: () => poner({ vence: filtros.vence === vence ? '' : vence }),
+        }
+      : undefined;
   const conDeuda = lista?.proveedores.filter((p) => centimos(p.deuda)! > 0) ?? [];
 
   return (
@@ -69,23 +90,71 @@ export function CuentasPorPagar() {
       {datos && (
         <Indicadores
           de={[
-            { nombre: 'Deuda', valor: soles(datos.resumen.deuda) },
+            {
+              nombre: 'Deuda',
+              valor: soles(datos.resumen.deuda),
+              nota: 'Todo lo que falta pagar',
+              icono: 'cuentaspagar',
+            },
             {
               nombre: 'Vencido',
               valor: soles(datos.resumen.vencido),
               tono: centimos(datos.resumen.vencido) ? 'mal' : undefined,
+              nota: 'Ya pasó su fecha',
+              icono: 'alerta',
+              ver: ver('vencido', datos.resumen.vencido),
             },
-            { nombre: 'Vence en 7 días', valor: soles(datos.resumen.estaSemana) },
+            {
+              nombre: 'Vence en 7 días',
+              valor: soles(datos.resumen.estaSemana),
+              nota: 'Prepara el pago',
+              icono: 'reloj',
+              tono: centimos(datos.resumen.estaSemana) ? 'aviso' : undefined,
+              ver: ver('semana', datos.resumen.estaSemana),
+            },
           ]}
         />
       )}
-      <Marcar marcado={todos} alCambiar={setTodos}>
-        Mostrar también lo pagado
-      </Marcar>
+      <Filtros
+        etiqueta="Proveedor o número"
+        ejemplo="Ej. F001-0001234"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[visibles?.length, 'documento', 'documentos']}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Vencimiento"
+          vacia="Todos"
+          value={filtros.vence}
+          alCambiar={(vence) => poner({ vence })}
+          opciones={[
+            { valor: 'vencido', nombre: 'Vencidos' },
+            { valor: 'semana', nombre: 'Vencen en 7 días' },
+          ]}
+        />
+        <Elegir
+          etiqueta="Tipo"
+          vacia="Todos"
+          value={filtros.tipo}
+          alCambiar={(tipo) => poner({ tipo })}
+          opciones={Object.entries(TIPOS).map(([valor, nombre]) => ({ valor, nombre }))}
+        />
+        <Marcar marcado={todos} alCambiar={setTodos}>
+          Mostrar también lo pagado
+        </Marcar>
+      </Filtros>
       <Tabla
-        filas={datos?.documentos}
+        titulo="Facturas y letras"
+        tono={(d) => (!debe(d) || d.dias > 7 ? undefined : d.dias < 0 ? 'mal' : 'aviso')}
+        filas={visibles}
         clave={(d) => d.id}
-        vacio="No se le debe nada a ninguna droguería."
+        vacio={
+          hay
+            ? 'Ningún documento coincide. Cambia o limpia los filtros.'
+            : 'No se le debe nada a ninguna droguería.'
+        }
         columnas={[
           { titulo: 'Proveedor', celda: (d) => <b>{d.proveedor}</b> },
           {
@@ -240,48 +309,60 @@ function NuevoDocumento({
     });
   }
   return (
-    <Dialogo titulo="Registrar documento" alCerrar={ocupado ? undefined : alCerrar}>
+    <Dialogo
+      titulo="Registrar documento"
+      detalle="Una factura, letra o nota de crédito que te entregó la droguería."
+      alCerrar={ocupado ? undefined : alCerrar}
+    >
       <form onSubmit={enviar}>
-        <Elegir
-          etiqueta="Proveedor"
-          vacia="Elige uno"
-          value={d.proveedorId}
-          alCambiar={cambiar('proveedorId')}
-          opciones={proveedores.map((p) => ({ valor: p.id, nombre: p.razonSocial }))}
-        />
-        <div className="dos-columnas">
+        <Seccion titulo="Qué documento es">
           <Elegir
-            etiqueta="Tipo"
-            value={d.tipo}
-            alCambiar={cambiar('tipo')}
-            opciones={Object.entries(TIPOS).map(([valor, nombre]) => ({ valor, nombre }))}
+            etiqueta="Proveedor"
+            vacia="Elige uno"
+            value={d.proveedorId}
+            alCambiar={cambiar('proveedorId')}
+            opciones={proveedores.map((p) => ({ valor: p.id, nombre: p.razonSocial }))}
           />
-          <Campo
-            etiqueta="Número"
-            placeholder="F001-0001234"
-            value={d.numero}
-            alCambiar={cambiar('numero')}
-          />
-          <Campo
-            etiqueta="Fecha de emisión"
-            type="date"
-            value={d.emitidoEl}
-            alCambiar={cambiar('emitidoEl')}
-          />
-          <Campo
-            etiqueta="Vence"
-            type="date"
-            nota="Vacío: se cuenta con los días de crédito del proveedor."
-            value={d.venceEl}
-            alCambiar={cambiar('venceEl')}
-          />
-          <Campo
-            etiqueta="Monto (S/)"
-            inputMode="decimal"
-            value={d.monto}
-            alCambiar={cambiar('monto')}
-          />
-        </div>
+          <div className="dos-columnas">
+            <Elegir
+              etiqueta="Tipo"
+              value={d.tipo}
+              alCambiar={cambiar('tipo')}
+              opciones={Object.entries(TIPOS).map(([valor, nombre]) => ({ valor, nombre }))}
+            />
+            <Campo
+              etiqueta="Número"
+              placeholder="F001-0001234"
+              value={d.numero}
+              alCambiar={cambiar('numero')}
+              obligatorio
+            />
+          </div>
+        </Seccion>
+        <Seccion titulo="Fechas y monto">
+          <div className="dos-columnas">
+            <Campo
+              etiqueta="Fecha de emisión"
+              type="date"
+              value={d.emitidoEl}
+              alCambiar={cambiar('emitidoEl')}
+            />
+            <Campo
+              etiqueta="Vence"
+              type="date"
+              nota="Vacío: se cuenta con los días de crédito del proveedor."
+              value={d.venceEl}
+              alCambiar={cambiar('venceEl')}
+            />
+            <Campo
+              etiqueta="Monto (S/)"
+              inputMode="decimal"
+              value={d.monto}
+              alCambiar={cambiar('monto')}
+              obligatorio
+            />
+          </div>
+        </Seccion>
         <Falla mensaje={mensaje} />
         <div className="acciones">
           <button className="boton principal" disabled={ocupado}>

@@ -1,127 +1,212 @@
-import { useEffect, useState } from 'react';
+import {
+  conFiltros,
+  Elegir,
+  Etiqueta,
+  Filtros,
+  Indicadores,
+  Tabla,
+  Titulo,
+  useDatos,
+  useFiltros,
+  type Tono,
+} from '@boticapro/ui';
+import { useState } from 'react';
 import { mensajeDe } from '../api';
-import { nombreDeMedio } from '../caja/turno';
+import { MEDIOS, nombreDeMedio } from '../caja/turno';
 import { Campo, Falla } from '../Campo';
 import { soles } from '../dinero';
 import { fechaYHora } from '../fechas';
-import { listar, obtener, type Comprobante, type Lista, type Resumen } from './comprobante';
+import { obtener, type Comprobante, type Lista, type Resumen } from './comprobante';
 import { VerComprobante } from './VerComprobante';
 
 const TIPOS = { '01': 'Factura', '03': 'Boleta', '07': 'Nota de crédito' };
-const SUNAT: Record<string, [texto: string, tono: string]> = {
-  pendiente: ['Por enviar', ''],
-  enviado: ['Enviando', ''],
+const SUNAT: Record<string, [texto: string, tono?: Tono]> = {
+  pendiente: ['Por enviar'],
+  enviado: ['Enviando'],
   aceptado: ['Aceptado (prueba)', 'bien'],
   observado: ['Observado', 'aviso'],
   rechazado: ['Rechazado', 'mal'],
 };
 
 export function Comprobantes() {
-  const [texto, setTexto] = useState('');
-  const [lista, setLista] = useState<Lista>();
+  const { filtros, poner, limpiar, hay } = useFiltros({
+    buscar: '',
+    tipo: '',
+    medio: '',
+    estado: '',
+    desde: '',
+    hasta: '',
+  });
+  const {
+    datos: lista,
+    falla: noCargo,
+    recargar,
+  } = useDatos<Lista>(conFiltros('comprobantes', filtros), filtros.buscar ? 200 : 0);
   const [abierto, setAbierto] = useState<{ comprobante: Comprobante; titulo: string }>();
   const [falla, setFalla] = useState<string>();
-  const [vez, setVez] = useState(0);
-
-  useEffect(() => {
-    let vigente = true;
-    const espera = setTimeout(
-      () =>
-        listar(texto).then(
-          (nueva) => {
-            if (!vigente) return;
-            setLista(nueva);
-            setFalla(undefined);
-          },
-          (error: unknown) => vigente && setFalla(mensajeDe(error)),
-        ),
-      texto ? 200 : 0,
-    );
-    return () => {
-      vigente = false;
-      clearTimeout(espera);
-    };
-  }, [texto, vez]);
+  const hoy = lista?.hoy;
 
   const abrir = ({ id, tipo, numero }: Resumen) =>
     obtener(id).then(
-      (comprobante) => setAbierto({ comprobante, titulo: `${TIPOS[tipo]} ${numero}` }),
+      (comprobante) => {
+        setFalla(undefined);
+        setAbierto({ comprobante, titulo: `${TIPOS[tipo]} ${numero}` });
+      },
       (error: unknown) => setFalla(mensajeDe(error)),
     );
 
   return (
     <>
-      <h1>Comprobantes</h1>
-      {lista && (
-        <p className="tenue">
-          Hoy: {lista.hoy.ventas} {lista.hoy.ventas === 1 ? 'venta' : 'ventas'},{' '}
-          {lista.hoy.anuladas} {lista.hoy.anuladas === 1 ? 'anulada' : 'anuladas'}, neto{' '}
-          {soles(lista.hoy.neto)}.
-        </p>
+      <Titulo detalle="Boletas, facturas y notas de crédito de esta sede. Ábrelas para reimprimir el ticket o anular la venta.">
+        Comprobantes
+      </Titulo>
+      {hoy && (
+        <Indicadores
+          de={[
+            {
+              nombre: 'Emitidos hoy',
+              valor: hoy.ventas,
+              nota: 'Boletas y facturas',
+              icono: 'comprobantes',
+            },
+            {
+              nombre: 'Venta neta de hoy',
+              valor: soles(hoy.neto),
+              nota: 'Ya sin lo anulado',
+              icono: 'dinero',
+              tono: 'bien',
+            },
+            {
+              nombre: 'Anulados hoy',
+              valor: hoy.anuladas,
+              nota: 'Con nota de crédito',
+              icono: 'alerta',
+              tono: hoy.anuladas ? 'aviso' : undefined,
+              ver: hoy.anuladas
+                ? {
+                    texto: 'Ver las notas de crédito',
+                    activo: filtros.tipo === '07',
+                    alPulsar: () => poner({ tipo: filtros.tipo === '07' ? '' : '07' }),
+                  }
+                : undefined,
+            },
+          ]}
+        />
       )}
-      <Campo
-        etiqueta="Buscar por número, cliente o documento"
-        type="search"
-        value={texto}
-        alCambiar={setTexto}
+      <Filtros
+        etiqueta="Número, cliente o documento"
+        ejemplo="Ej. B001-00000123 o Torres"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[lista?.comprobantes.length, 'comprobante', 'comprobantes']}
+        hayMas={lista?.hayMas}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Campo
+          etiqueta="Desde"
+          type="date"
+          max={filtros.hasta || undefined}
+          value={filtros.desde}
+          alCambiar={(desde) => poner({ desde })}
+        />
+        <Campo
+          etiqueta="Hasta"
+          type="date"
+          min={filtros.desde || undefined}
+          value={filtros.hasta}
+          alCambiar={(hasta) => poner({ hasta })}
+        />
+        <Elegir
+          etiqueta="Tipo"
+          vacia="Todos"
+          value={filtros.tipo}
+          alCambiar={(tipo) => poner({ tipo })}
+          opciones={Object.entries(TIPOS)
+            .sort()
+            .map(([valor, nombre]) => ({ valor, nombre }))}
+        />
+        <Elegir
+          etiqueta="Pago"
+          vacia="Todos"
+          value={filtros.medio}
+          alCambiar={(medio) => poner({ medio })}
+          opciones={[...Object.keys(MEDIOS), 'credito'].map((valor) => ({
+            valor,
+            nombre: nombreDeMedio(valor),
+          }))}
+        />
+        <Elegir
+          etiqueta="Estado"
+          vacia="Todos"
+          value={filtros.estado}
+          alCambiar={(estado) => poner({ estado })}
+          opciones={[
+            ...Object.entries(SUNAT).map(([valor, [nombre]]) => ({ valor, nombre })),
+            { valor: 'anulado', nombre: 'Anulado' },
+          ]}
+        />
+      </Filtros>
+      <Falla mensaje={falla ?? noCargo} />
+      <Tabla
+        titulo="Comprobantes emitidos"
+        filas={lista?.comprobantes}
+        clave={(c) => c.id}
+        tono={(c) => (c.estadoSunat === 'rechazado' ? 'mal' : c.anuladoPor ? 'aviso' : undefined)}
+        vacio={
+          hay
+            ? 'Ningún comprobante coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay ventas en esta sede.'
+        }
+        columnas={[
+          {
+            titulo: 'Comprobante',
+            celda: (c) => (
+              <>
+                <b>{c.numero}</b>
+                <small className="tenue">
+                  {TIPOS[c.tipo]} · {fechaYHora(c.emitidoEn)}
+                </small>
+              </>
+            ),
+          },
+          { titulo: 'Cliente', celda: (c) => c.clienteNombre ?? 'Varios' },
+          {
+            titulo: 'Pago',
+            celda: (c) => c.pagos.map(({ medio }) => nombreDeMedio(medio)).join(' + '),
+          },
+          {
+            titulo: 'Total',
+            numero: true,
+            celda: (c) => <b>{c.tipo === '07' ? soles(`-${c.total}`) : soles(c.total)}</b>,
+          },
+          {
+            titulo: 'SUNAT',
+            celda: (c) => {
+              const [estado, tono] = SUNAT[c.estadoSunat] ?? [c.estadoSunat];
+              return (
+                <div className="etiquetas">
+                  <Etiqueta tono={tono}>{estado}</Etiqueta>
+                  {c.anuladoPor && <Etiqueta tono="mal">Anulado</Etiqueta>}
+                </div>
+              );
+            },
+          },
+          {
+            titulo: <span className="oculto">Acciones</span>,
+            numero: true,
+            celda: (c) => (
+              <button
+                className="boton chico"
+                aria-label={`Ver ${c.numero}`}
+                onClick={() => void abrir(c)}
+              >
+                Ver ticket
+              </button>
+            ),
+          },
+        ]}
       />
-      <Falla mensaje={falla} />
-      {lista?.comprobantes.length === 0 && (
-        <p className="vacio">
-          {texto ? 'Ningún comprobante coincide.' : 'Todavía no hay ventas en esta sede.'}
-        </p>
-      )}
-      {!!lista?.comprobantes.length && (
-        <div className="tarjeta ancha con-desborde">
-          <table>
-            <thead>
-              <tr>
-                <th>Comprobante</th>
-                <th>Cliente</th>
-                <th>Pago</th>
-                <th className="numero">Total</th>
-                <th>SUNAT</th>
-                <th>
-                  <span className="oculto">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.comprobantes.map((c) => {
-                const [estado, tono] = SUNAT[c.estadoSunat] ?? [c.estadoSunat, ''];
-                return (
-                  <tr key={c.id}>
-                    <td>
-                      <b>{c.numero}</b>
-                      <small className="tenue">
-                        {TIPOS[c.tipo]} · {fechaYHora(c.emitidoEn)}
-                      </small>
-                    </td>
-                    <td>{c.clienteNombre ?? 'Varios'}</td>
-                    <td>{c.pagos.map(({ medio }) => nombreDeMedio(medio)).join(' + ')}</td>
-                    <td className="numero">
-                      {c.tipo === '07' ? soles(`-${c.total}`) : soles(c.total)}
-                    </td>
-                    <td>
-                      <span className={`etiqueta ${tono}`}>{estado}</span>
-                      {c.anuladoPor && <span className="etiqueta mal">Anulado</span>}
-                    </td>
-                    <td className="numero">
-                      <button
-                        className="boton chico"
-                        aria-label={`Ver ${c.numero}`}
-                        onClick={() => void abrir(c)}
-                      >
-                        Ver
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
       {abierto && (
         <VerComprobante
           key={abierto.comprobante.id}
@@ -129,7 +214,7 @@ export function Comprobantes() {
           alCerrar={() => setAbierto(undefined)}
           alAnular={(nota) => {
             setAbierto({ comprobante: nota, titulo: `Nota de crédito ${nota.numero}` });
-            setVez(vez + 1);
+            recargar();
           }}
         />
       )}

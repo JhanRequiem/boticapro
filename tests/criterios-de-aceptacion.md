@@ -72,6 +72,8 @@ Además, [`db/pruebas_garantias.sql`](../db/pruebas_garantias.sql) prueba en la 
 | CA-36 | RN-DIS-02 | **Dado** una receta especial emitida hace 4 días. **Entonces** se rechaza con `RECETA_VENCIDA`. |
 | CA-37 | RN-CLI-01 | **Dado** QF o DT. **Cuando** lee datos de un paciente. **Entonces** hay asiento `ver_paciente` en bitácora con usuario y entidad. |
 | CA-38 | RN-CLI-02 | **Dado** un cliente crónico sin consentimiento. **Entonces** no aparece en el segmento de recompra; el texto del mensaje no menciona el medicamento. |
+| CA-39 | RN-CUM-01 | **Dado** un producto que no está en el catálogo nacional. **Cuando** la botica lo registra a mano. **Entonces** aparece en su catálogo con los datos que escribió, y se puede ingresar y vender; el cajero no puede registrarlo. |
+| CA-40 | RN-CUM-01 | **Dado** el nombre o el principio activo de un prohibido o de un controlado del catálogo nacional. **Cuando** se intenta registrar a mano. **Entonces** se rechaza con `PRODUCTO_PROHIBIDO` o `CONTROLADO_DEL_CATALOGO`; tampoco vale cambiarle el nombre después. |
 
 ---
 

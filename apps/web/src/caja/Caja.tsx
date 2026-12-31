@@ -1,3 +1,4 @@
+import { Titulo } from '@boticapro/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { mensajeDe, pedir } from '../api';
 import { Campo, Falla } from '../Campo';
@@ -30,7 +31,9 @@ export function Caja({ rol, ventaEnCurso }: { rol: string; ventaEnCurso: boolean
 
   return (
     <>
-      <h1>Caja</h1>
+      <Titulo detalle="Abre tu turno, anota el efectivo que sale y ciérralo contando lo que hay.">
+        Caja
+      </Titulo>
       <Falla mensaje={falla} />
       {cierre && <ResultadoDelCierre cierre={cierre} />}
       {turno === null && (
@@ -43,7 +46,7 @@ export function Caja({ rol, ventaEnCurso }: { rol: string; ventaEnCurso: boolean
       )}
       {turno && (
         <>
-          <p className="tenue">
+          <p className="nota bien">
             Turno abierto por {turno.abiertoPor} el {fechaYHora(turno.abiertoEn)} con{' '}
             {soles(turno.montoInicial)}.
           </p>

@@ -13,6 +13,9 @@ import {
   Titulo,
   useAccion,
   useDatos,
+  coincide,
+  Filtros,
+  useFiltros,
 } from '@boticapro/ui';
 import { useState } from 'react';
 import { puedeEditarInventario } from '../permisos';
@@ -53,6 +56,14 @@ export function Traslados({ rol }: { rol: string }) {
   const [creando, setCreando] = useState(false);
   const [abierto, setAbierto] = useState<string>();
   const [aviso, setAviso] = useState<string>();
+  const { filtros, poner, limpiar, hay } = useFiltros({ buscar: '', estado: '' });
+  const estadoDe = (t: Traslado) =>
+    t.recibidoEn ? 'recibido' : t.entrante ? 'por_recibir' : 'en_camino';
+  const visibles = datos?.traslados.filter(
+    (t) =>
+      (!filtros.estado || estadoDe(t) === filtros.estado) &&
+      coincide(filtros.buscar, t.guia, t.origen, t.destino, t.enviadoPor),
+  );
   const edita = puedeEditarInventario(rol);
   const cuantos = (si: (t: Traslado) => boolean) => datos?.traslados.filter(si).length;
   const porRecibir = cuantos((t) => t.entrante && !t.recibidoEn);
@@ -86,18 +97,47 @@ export function Traslados({ rol }: { rol: string }) {
             valor: porRecibir,
             tono: porRecibir ? 'aviso' : undefined,
             nota: 'Vienen de otra sede',
+            icono: 'inventario',
           },
           {
             nombre: 'Enviados, en camino',
             valor: cuantos((t) => !t.entrante && !t.recibidoEn),
             nota: 'Faltan recibir en destino',
+            icono: 'traslados',
           },
         ]}
       />
+      <Filtros
+        etiqueta="Guía, sede o quien envió"
+        ejemplo="Ej. T-00003"
+        texto={filtros.buscar}
+        alBuscar={(buscar) => poner({ buscar })}
+        hallados={[visibles?.length, 'traslado', 'traslados']}
+        hay={hay}
+        alLimpiar={limpiar}
+      >
+        <Elegir
+          etiqueta="Estado"
+          vacia="Todos"
+          value={filtros.estado}
+          alCambiar={(estado) => poner({ estado })}
+          opciones={[
+            { valor: 'por_recibir', nombre: 'Por recibir' },
+            { valor: 'en_camino', nombre: 'En camino' },
+            { valor: 'recibido', nombre: 'Recibidos' },
+          ]}
+        />
+      </Filtros>
       <Tabla
-        filas={datos?.traslados}
+        titulo="Guías de traslado"
+        tono={(t) => (estadoDe(t) === 'por_recibir' ? 'aviso' : undefined)}
+        filas={visibles}
         clave={(t) => t.id}
-        vacio="Todavía no hay traslados."
+        vacio={
+          hay
+            ? 'Ningún traslado coincide. Cambia o limpia los filtros.'
+            : 'Todavía no hay traslados.'
+        }
         columnas={[
           {
             titulo: 'Guía',
